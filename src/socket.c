@@ -3,7 +3,7 @@
 
 #include "utils.h"
 
-int create_socket() {
+int create_socket(void) {
   int s_fd = socket(AF_INET, SOCK_STREAM, 0);
   if (s_fd < 0) {
     print_error("socket failed at opening with file descriptor");
@@ -30,6 +30,7 @@ int bind_server_socket(int s_fd, struct sockaddr_in addr) {
     print_error("couldn't bind to the socket_fd to the address");
     return -1;
   }
+
   return 0;
 }
 
@@ -38,5 +39,6 @@ int listen_server_socket(int s_fd, int max_conn) {
     print_error("failed while trying to listening on the port");
     return -1;
   }
+
   return 0;
 }

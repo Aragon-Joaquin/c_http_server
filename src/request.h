@@ -4,17 +4,26 @@
 #include "headers.h"
 #include "http.h"
 
+typedef enum { REQUEST_LINE, HEADERS, BODY, FINISH } state_machine;
+
 typedef struct {
   http_methods method;
   char* path;
+  char* protocol;
   char* version;
 } http_request_line;
 
 typedef struct {
-  http_request_line request_line;
-  http_headers headers;
+  http_request_line* request_line;
+  http_headers* headers;
   int body_length;
   char* body;
+
+  // WARN: private
+  state_machine _state;
 } http_request;
 
-#endif  // !_REQUEST_H
+http_request* read_request(int c_sckt);
+void free_request(http_request* r);
+
+#endif  // !_REQUEST_HTTP_H

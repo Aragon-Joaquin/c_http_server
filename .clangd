@@ -1,0 +1,24 @@
+CompileFlags:
+  Add:
+    - -xc
+    - -std=c11
+    - -Wall
+    - -Wextra
+    - -Wpedantic
+    - -Wswitch-enum
+    - -Wshadow
+    - -Wfloat-equal
+    - -Winit-self
+    - -Wpointer-arith
+    - -I.
+    - -I./src
+
+Diagnostics:
+  ClangTidy:
+    Add:
+      - bugprone-*
+
+InlayHints:
+  Enabled: Yes
+  ParameterNames: Yes
+  DeducedTypes: Yes

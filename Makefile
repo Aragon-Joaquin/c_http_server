@@ -1,9 +1,17 @@
 DIST_FOLDER:="./build"
 WARN_FLAGS:=-Wall -Wextra -Wpedantic -Wswitch-enum -Wshadow -Wfloat-equal -Winit-self -Wpointer-arith
 
+GDB_PORT:=12344
+
+
 build:
 	@mkdir -p $(DIST_FOLDER)
-	@gcc main.c ./src/*.c -o $(DIST_FOLDER)/server -std=c11 $(WARN_FLAGS)
+	@gcc main.c ./src/*.c -o $(DIST_FOLDER)/server $(WARN_FLAGS) -std=c11
+
+debug: 
+	@gcc main.c ./src/*.c -o $(DIST_FOLDER)/server $(WARN_FLAGS) -std=c11 -g
+	 # @gdbserver localhost:$(GDB_PORT) $(DIST_FOLDER)/server
+	@gdb -tui $(DIST_FOLDER)/server
 
 test:
 	@echo "not implemented"
@@ -14,4 +22,4 @@ clean:
 
 all: clean test build
 
-.PHONY: all clean test build
+.PHONY: all clean test build debug

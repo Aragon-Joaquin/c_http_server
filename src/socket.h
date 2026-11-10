@@ -1,7 +1,9 @@
 #ifndef _SOCKET_H
 #define _SOCKET_H
 
-int create_socket();
+#include <netinet/in.h>
+
+int create_socket(void);
 void set_server_addr(struct sockaddr_in* serv_addr, int port);
 
 int bind_server_socket(int s_fd, struct sockaddr_in addr);
