@@ -3,6 +3,7 @@
 
 #define HTTP_METHOD_COUNT 5
 #define HTTP_LINE_FEED "\r\n"
+#define DOUBLE_HTTP_LINE_FEED "\r\n\r\n"
 
 typedef enum { GET, PUT, POST, PATCH, DELETE } http_methods;
 

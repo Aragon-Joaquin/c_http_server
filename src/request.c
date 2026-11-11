@@ -10,6 +10,7 @@
 #include <sys/types.h>
 #include <unistd.h>
 
+#include "headers.h"
 #include "http.h"
 #include "utils.h"
 
@@ -30,6 +31,8 @@ static http_methods get_method(char* method) {
 
 // TODO: make cleanup of this
 static http_request_line* parse_request_line(char* buf) {
+  if (buf == NULL) return NULL;
+
 #define MAX_METHOD_LEN 10
 #define MAX_VERSION_LEN 4
 #define MAX_PATH_LEN 100
@@ -37,66 +40,44 @@ static http_request_line* parse_request_line(char* buf) {
   http_request_line* r_line = malloc(sizeof(http_request_line));
   if (r_line == NULL) return NULL;
 
+  char* cursor = buf;
+
   // NOTE: get method
-  char* substr_method = strstr(buf, " ");
-  if (substr_method == NULL) return NULL;
-
-  size_t method_len = substr_method - buf;
-  char method[MAX_METHOD_LEN];
-  memcpy(method, buf, method_len + 1);
-  method[method_len] = '\0';
-
-  http_methods m = get_method(method);
-  if (m < 0) return NULL;
-  r_line->method = m;
+  char* method_str = string_split(&cursor, " ", MAX_METHOD_LEN);
+  http_methods method = get_method(method_str);
+  free(method_str);
+  if (method < 0) goto cleanup;
+  r_line->method = method;
 
   // NOTE: get path
-  char* path_start = substr_method + 1;  // skip the first " "
-  char* substr_path = strstr(path_start, " ");
-  if (substr_path == NULL) return NULL;
-
-  size_t path_len = substr_path - path_start;
-  if (path_len > MAX_PATH_LEN) return NULL;
-
-  char* path = malloc(path_len + 1);  // +1 null terminated
-  if (path == NULL) return NULL;
-
-  memcpy(path, path_start, path_len);
-  path[path_len] = '\0';
-
+  char* path = string_split(&cursor, " ", MAX_PATH_LEN);
+  if (path == NULL) goto cleanup;
   r_line->path = path;
 
   // NOTE: get http ver (HTTP/1.1)
-  char* protocol_start = substr_path + 1;              // skip second " "
-  char* substr_version = strstr(protocol_start, "/");  // skip the http part
-  if (substr_version == NULL) return NULL;
-
-  size_t protocol_len = substr_version - protocol_start;
-  if (protocol_len != strlen("HTTP")) return NULL;
-
-  char* protocol = malloc(protocol_len + 1);
-  if (protocol == NULL) return NULL;
-
-  memcpy(protocol, protocol_start, protocol_len);
-  protocol[protocol_len] = '\0';
-
-  if (strcmp(protocol, "HTTP") != 0) return NULL;
-
-  char* version_start = substr_version + 1;
-
-  size_t version_len = strcspn(version_start, HTTP_LINE_FEED);
-  if (version_len <= 0 || version_len > MAX_VERSION_LEN) return NULL;
-
-  char* version = malloc(MAX_VERSION_LEN + 1);
-  memcpy(version, version_start, version_len);
-  version[MAX_VERSION_LEN] = '\0';
-
+  char* protocol = string_split(&cursor, "/", strlen("HTTP"));
+  if (protocol == NULL) goto cleanup;
   r_line->protocol = protocol;
+
+  char* version = string_copy_end(cursor, MAX_VERSION_LEN);
+  if (version == NULL) goto cleanup;
+
   r_line->version = version;
+
   return r_line;
+
+cleanup:
+  if (r_line->path != NULL) free(r_line->path);
+  if (r_line->protocol != NULL) free(r_line->protocol);
+  if (r_line->version != NULL) free(r_line->version);
+  free(r_line);
+  return NULL;
 }
 
 static ssize_t steps(http_request* r, char* buf, size_t buf_len) {
+  size_t index = 0;
+
+  // NOTE: not using "break"s is intended :P
   switch (r->_state) {
     case REQUEST_LINE: {
       char* substr = strstr(buf, HTTP_LINE_FEED);
@@ -105,7 +86,7 @@ static ssize_t steps(http_request* r, char* buf, size_t buf_len) {
       // case, some1 is trying something nasty
       if (substr == NULL) return ERROR_ABORT;
 
-      ssize_t index = substr - buf;
+      index = substr - buf;
       char* req_line = malloc(index + 1);  // null terminator
 
       if (req_line == NULL) {
@@ -121,18 +102,43 @@ static ssize_t steps(http_request* r, char* buf, size_t buf_len) {
       free(req_line);
       if (rline == NULL) return ERROR_ABORT;
 
+      index += strlen(HTTP_LINE_FEED);
+      buf += index;
       r->request_line = rline;
       r->_state = HEADERS;
     }
 
-    case HEADERS:
+    case HEADERS: {
+      char* header_end = strstr(buf, DOUBLE_HTTP_LINE_FEED);
+      char* cursor = buf;
+
+      //  if \r\n\r\n cannot be found, use the remaining buffer space
+      char* limit = header_end != NULL ? header_end : (buf + strlen(buf));
+
+      while (cursor < limit) {
+        char* header_buf =
+            string_split(&cursor, HTTP_LINE_FEED, MAX_HEADER_LENGTH);
+        if (header_buf == NULL) return (ssize_t)index;
+
+        header* h = parse_header(header_buf);
+        if (h == NULL) return ERROR_ABORT;
+
+        size_t diff = cursor - buf;
+        buf += diff;
+        index += diff;
+
+        if (header_add(r->headers, h) < 0) break;
+      }
+
       r->_state = BODY;
+    }
 
     case BODY:
+      index += strlen(HTTP_LINE_FEED);  // skip the leftover \r\n
       r->_state = FINISH;
 
     case FINISH:
-      return (ssize_t)buf_len;
+      return (ssize_t)index;
   }
   return 0;
 }
@@ -145,6 +151,7 @@ http_request* read_request(int c_sckt) {
 
   http_request* r = malloc(sizeof(http_request));
   r->_state = REQUEST_LINE;
+  r->headers = headers_new(10);
 
   char buf[BUFFER_SIZE];
   ssize_t t = 0;
@@ -209,5 +216,12 @@ void free_request(http_request* r) {
     free(r->request_line->path);
     free(r->request_line->version);
     free(r->request_line);
+  }
+
+  if (r->headers != NULL) {
+    for (int i = 0; i < r->headers->length; i++)
+      free_header(r->headers->list[i]);
+
+    free(r->headers);
   }
 }

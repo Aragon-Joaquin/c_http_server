@@ -1,6 +1,8 @@
 #ifndef _REQUEST_H
 #define _REQUEST_H
 
+#include <stddef.h>
+
 #include "headers.h"
 #include "http.h"
 

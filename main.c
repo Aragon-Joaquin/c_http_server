@@ -4,6 +4,7 @@
 #include <sys/poll.h>
 #include <unistd.h>
 
+#include "src/headers.h"
 #include "src/http.h"
 #include "src/request.h"
 #include "src/socket.h"
@@ -40,6 +41,12 @@ int main(void) {
     printf("method: %s\n", all_http_methods[r->request_line->method]);
     printf("path: %s\n", r->request_line->path);
     printf("version: %s\n", r->request_line->version);
+
+    puts("\nheaders:");
+    for (int i = 0; i < r->headers->length; i++) {
+      header* h = r->headers->list[i];
+      printf("[key | value]: %s | %s\n", h->key, h->value);
+    }
 
     // const char* response =
     //     "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: "
