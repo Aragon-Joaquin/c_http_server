@@ -131,7 +131,10 @@ static ssize_t steps(http_request* r, char* buf, size_t buf_len) {
         if (header_add(r->headers, h) < 0) break;
       }
 
-      // index += strlen(HTTP_LINE_FEED);  // skip the leftover \r\n
+      int leftover_lf = strlen(HTTP_LINE_FEED);  // skip the leftover \r\n
+      index += leftover_lf;
+      buf += leftover_lf;
+
       state_machine m = r->request_line->method != GET ? BODY : FINISH;
       r->_state = m;
     }
@@ -141,12 +144,12 @@ static ssize_t steps(http_request* r, char* buf, size_t buf_len) {
 
       for (int i = 0; i < r->headers->length; i++) {
         header* h = r->headers->list[i];
-        if (strcmp(h->key, "Content-Length") < 0) continue;
+        if (strcmp(h->key, "Content-Length") != 0) continue;
 
         char* error;
-        b = strtol(h->key, &error, 10);
+        b = strtol(h->value, &error, 10);
         if (error == h->value || *error != '\0') {
-          printf("body length is invalid: %s\n", h->value);
+          printf("body length is invalid: %s - error: %s\n", h->value, error);
           b = 0;
         }
         break;

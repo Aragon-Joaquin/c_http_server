@@ -7,8 +7,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "headers.h"
-
 #define BODY_DEF_CAPACITY 1024      // 1kb
 #define MAX_BODY_CAPACITY 10485760  // 10mb
 
