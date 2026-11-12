@@ -27,7 +27,7 @@ int main(void) {
     return EXIT_FAILURE;
   }
 
-  printf("Listening server to port %d \n", PORT);
+  printf("Listening server to port %d \n\n", PORT);
 
   while (1) {
     int c_sckt = accept(s_fd, NULL, NULL);
@@ -45,8 +45,11 @@ int main(void) {
     puts("\nheaders:");
     for (int i = 0; i < r->headers->length; i++) {
       header* h = r->headers->list[i];
-      printf("[key | value]: %s | %s\n", h->key, h->value);
+      printf("- %s: %s\n", h->key, h->value);
     }
+
+    printf("\nbody:");
+    printf("%s\n", r->body->body);
 
     // const char* response =
     //     "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: "

@@ -2,6 +2,7 @@
 #define _HEADERS_H
 
 #include <stddef.h>
+#include <stdint.h>
 #define MAX_HEADER_KEY_LEN 50
 #define MAX_HEADER_VAL_LEN 200
 #define MAX_HEADER_LENGTH ((MAX_HEADER_KEY_LEN) + (MAX_HEADER_VAL_LEN))
@@ -17,6 +18,8 @@ typedef struct {
   header** list;
   int length;
   int capacity;
+
+  // just to avoid searching for it later on. maybe put this into another struct
 } http_headers;
 
 http_headers* headers_new(int cap);

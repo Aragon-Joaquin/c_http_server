@@ -13,6 +13,11 @@ debug:
 	 # @gdbserver localhost:$(GDB_PORT) $(DIST_FOLDER)/server
 	@gdb -tui $(DIST_FOLDER)/server
 
+
+curl-post:
+	@curl -X POST localhost:8080 \
+     -H "Content-Type: text/plain" \
+     -d "ALL MY FEARS SCREAM IM THE NEXT ONE"
 test:
 	@echo "not implemented"
 

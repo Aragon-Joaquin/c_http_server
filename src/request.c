@@ -10,6 +10,7 @@
 #include <sys/types.h>
 #include <unistd.h>
 
+#include "body.h"
 #include "headers.h"
 #include "http.h"
 #include "utils.h"
@@ -130,12 +131,41 @@ static ssize_t steps(http_request* r, char* buf, size_t buf_len) {
         if (header_add(r->headers, h) < 0) break;
       }
 
-      r->_state = BODY;
+      // index += strlen(HTTP_LINE_FEED);  // skip the leftover \r\n
+      state_machine m = r->request_line->method != GET ? BODY : FINISH;
+      r->_state = m;
     }
 
-    case BODY:
-      index += strlen(HTTP_LINE_FEED);  // skip the leftover \r\n
+    case BODY: {
+      ssize_t b = 0;  // body len from header
+
+      for (int i = 0; i < r->headers->length; i++) {
+        header* h = r->headers->list[i];
+        if (strcmp(h->key, "Content-Length") < 0) continue;
+
+        char* error;
+        b = strtol(h->key, &error, 10);
+        if (error == h->value || *error != '\0') {
+          printf("body length is invalid: %s\n", h->value);
+          b = 0;
+        }
+        break;
+      }
+
+      // cannot get body length
+      // TODO: make it consume the entire buffer if not body length was provided
+      if (b <= 0) {
+        body_add(r->body, buf, buf_len - index);
+        r->_state = FINISH;
+        return (ssize_t)buf_len;
+      }
+
+      if (body_add(r->body, buf, b) < 0) return ERROR_ABORT;
+
+      buf += b;
+      index += b;
       r->_state = FINISH;
+    }
 
     case FINISH:
       return (ssize_t)index;
@@ -152,6 +182,7 @@ http_request* read_request(int c_sckt) {
   http_request* r = malloc(sizeof(http_request));
   r->_state = REQUEST_LINE;
   r->headers = headers_new(10);
+  r->body = body_new();
 
   char buf[BUFFER_SIZE];
   ssize_t t = 0;
@@ -223,5 +254,10 @@ void free_request(http_request* r) {
       free_header(r->headers->list[i]);
 
     free(r->headers);
+  }
+
+  if (r->body != NULL) {
+    free_body(r->body);
+    free(r->body);
   }
 }

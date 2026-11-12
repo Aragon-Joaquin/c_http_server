@@ -2,7 +2,10 @@
 #define _REQUEST_H
 
 #include <stddef.h>
+#include <stdint.h>
+#include <sys/types.h>
 
+#include "body.h"
 #include "headers.h"
 #include "http.h"
 
@@ -18,11 +21,11 @@ typedef struct {
 typedef struct {
   http_request_line* request_line;
   http_headers* headers;
-  int body_length;
-  char* body;
+  http_body* body;
 
   // WARN: private
   state_machine _state;
+
 } http_request;
 
 http_request* read_request(int c_sckt);

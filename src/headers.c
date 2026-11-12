@@ -4,10 +4,10 @@
 
 #include <stddef.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/types.h>
 #include <unistd.h>
 
-#include "http.h"
 #include "utils.h"
 
 // Each header field consists of a name followed immediately by a colon (":"),
