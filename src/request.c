@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <stdnoreturn.h>
 #include <string.h>
+#include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
 
@@ -201,7 +202,7 @@ http_request* read_request(int c_sckt) {
     }
 
     // -1 for \0
-    ssize_t b_read = read(c_sckt, buf + t, remaining_space);
+    ssize_t b_read = recv(c_sckt, buf + t, remaining_space, 0);
 
     if (b_read <= 0) {
       if (b_read < 0) {

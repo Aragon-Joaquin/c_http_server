@@ -1,21 +1,61 @@
+#include <netdb.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
+#include <sys/types.h>
 
 #include "utils.h"
 
-int create_socket(void) {
-  int s_fd = socket(AF_INET, SOCK_STREAM, 0);
-  if (s_fd < 0) {
-    print_error("socket failed at opening with file descriptor");
-    return -1;
-  }
-
+static int socket_opts(int s_fd) {
+  // reuse port
   int reuse = 1;
   if (setsockopt(s_fd, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse)) < 0) {
     print_error("SO_REUSEADDR failed");
     return -1;
   }
 
+  return 0;
+}
+
+// NOTE: required _POSIX_C_VERSION >2001
+int create_socket_modern(char* port, int backlog) {
+  struct addrinfo hints, *res;
+
+  memset(&hints, 0, sizeof hints);
+  hints.ai_family = AF_INET;  // AF_UNSPEC == uses IPv4 or IPv6
+  hints.ai_socktype = SOCK_STREAM;
+  hints.ai_flags = AI_PASSIVE;  // fill in my IP for me if node == NULL
+
+  if (getaddrinfo(NULL, port, &hints, &res) != 0) {
+    print_error("modern socket failed at getting addr info");
+    return -1;
+  }
+
+  int sockfd = socket(res->ai_family, res->ai_socktype, res->ai_protocol);
+
+  if (bind(sockfd, res->ai_addr, res->ai_addrlen) != 0) {
+    print_error("couldn't bind to the socket_fd to the address");
+    return -1;
+  }
+
+  if (socket_opts(sockfd) != 0) return -1;
+
+  if (listen(sockfd, backlog) != 0) {
+    print_error("failed while trying to listening on the port");
+    return -1;
+  }
+
+  return sockfd;
+}
+
+// NOTE: old way
+int create_socket(void) {
+  int s_fd = socket(AF_INET, SOCK_STREAM, PF_INET);
+  if (s_fd < 0) {
+    print_error("socket failed at opening with file descriptor");
+    return -1;
+  }
+
+  if (socket_opts(s_fd) != 0) return -1;
   return s_fd;
 }
 

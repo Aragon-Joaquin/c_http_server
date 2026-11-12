@@ -4,6 +4,7 @@
 - [ ] make this into a library
 - [ ] implement http 1.0
 - [ ] implement http 2.0
+- [ ] implement/copy/clone a hash map implementation
 
 - [ ] upgrade to pools:
 

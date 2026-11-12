@@ -6,7 +6,7 @@ GDB_PORT:=12344
 
 build:
 	@mkdir -p $(DIST_FOLDER)
-	@gcc main.c ./src/*.c -o $(DIST_FOLDER)/server $(WARN_FLAGS) -std=c11
+	@gcc main.c ./src/*.c -o $(DIST_FOLDER)/server $(WARN_FLAGS) -std=c11 -D_POSIX_C_SOURCE=200809L
 
 debug: 
 	@gcc main.c ./src/*.c -o $(DIST_FOLDER)/server $(WARN_FLAGS) -std=c11 -g
