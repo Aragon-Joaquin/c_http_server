@@ -1,4 +1,5 @@
 DIST_FOLDER:="./build"
+FILES_TARGET:=main.c ./src/*.c ./src/internal/*.c
 WARN_FLAGS:=-Wall -Wextra -Wpedantic -Wswitch-enum -Wshadow -Wfloat-equal -Winit-self -Wpointer-arith
 EXTRA_FLAGS:=-std=c11 -D_POSIX_C_SOURCE=200809L
 
@@ -7,10 +8,10 @@ GDB_PORT:=12344
 
 build:
 	@mkdir -p $(DIST_FOLDER)
-	@gcc main.c ./src/*.c -o $(DIST_FOLDER)/server $(WARN_FLAGS) $(EXTRA_FLAGS)
+	@gcc $(FILES_TARGET) -o $(DIST_FOLDER)/server $(WARN_FLAGS) $(EXTRA_FLAGS)
 
 debug:
-	@gcc main.c ./src/*.c -o $(DIST_FOLDER)/server $(WARN_FLAGS) $(EXTRA_FLAGS) -g
+	@gcc $(FILES_TARGET) -o $(DIST_FOLDER)/server $(WARN_FLAGS) $(EXTRA_FLAGS) -g
 
 gdb: debug
 	 # @gdbserver localhost:$(GDB_PORT) $(DIST_FOLDER)/server
