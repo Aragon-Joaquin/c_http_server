@@ -16,6 +16,7 @@
 
 void log_req(http_request* r);
 
+// TODO: listen to ctrl+c to close the s_fd;
 int main(void) {
   int s_fd = create_socket_modern(PORT, BACKLOG);
   if (s_fd < 0) return EXIT_FAILURE;

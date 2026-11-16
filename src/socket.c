@@ -30,20 +30,37 @@ int create_socket_modern(char* port, int backlog) {
     return -1;
   }
 
-  int sockfd = socket(res->ai_family, res->ai_socktype, res->ai_protocol);
+  struct addrinfo* p;
+  int sockfd;
 
-  if (bind(sockfd, res->ai_addr, res->ai_addrlen) != 0) {
-    print_error("couldn't bind to the socket_fd to the address");
-    return -1;
+  for (p = res; p != NULL; p = p->ai_next) {
+    sockfd = socket(p->ai_family, p->ai_socktype, p->ai_protocol);
+    if (sockfd == -1) {
+      print_error("socket -1");
+      continue;
+    }
+
+    if (bind(sockfd, res->ai_addr, res->ai_addrlen) != 0) {
+      print_error("couldn't bind to the socket_fd to the address");
+      return -1;
+    }
+
+    if (socket_opts(sockfd) != 0) return -1;
+
+    break;
   }
 
-  if (socket_opts(sockfd) != 0) return -1;
+  if (p == NULL) {
+    print_error("failed to bind");
+    return -1;
+  }
 
   if (listen(sockfd, backlog) != 0) {
     print_error("failed while trying to listening on the port");
     return -1;
   }
 
+  freeaddrinfo(res);
   return sockfd;
 }
 
