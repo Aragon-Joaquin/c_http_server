@@ -18,8 +18,8 @@ typedef struct {
   char* _buf;
 } http_response;
 
-// const char* response =
-//     "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: "
-//     "13\r\n\r\nHello, World!";
+http_response* response_new(void);
+void response_send(http_response* r, int fd);
+void free_response(http_response* r);
 
 #endif  // !_RESPONSE_H

@@ -4,6 +4,7 @@
 
 #include <stddef.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/types.h>
 #include <unistd.h>
 
@@ -13,6 +14,13 @@
 // a single space (SP) character, and the field value.
 
 #define HEADER_SEPARATOR ": "
+
+static void free_header(header* h) {
+  if (h == NULL) return;
+  free(h->key);
+  free(h->value);
+  free(h);
+}
 
 header* parse_header(const char* header_buf) {
   if (header_buf == NULL) return NULL;
@@ -33,11 +41,11 @@ header* parse_header(const char* header_buf) {
   return h;
 }
 
-void free_header(header* h) {
-  if (h == NULL) return;
-  free(h->key);
-  free(h->value);
-  free(h);
+void free_headers(http_headers* headers) {
+  if (headers == NULL) return;
+  for (int i = 0; i < headers->length; i++) free_header(headers->list[i]);
+  free(headers->list);
+  free(headers);
 }
 
 http_headers* headers_new(int cap) {
@@ -56,7 +64,7 @@ http_headers* headers_new(int cap) {
   return h;
 }
 
-int header_add(http_headers* h, header* new_h) {
+int header_add_header(http_headers* h, header* new_h) {
   if (h == NULL) return -1;
 
   int next_len = h->length + 1;
@@ -74,5 +82,34 @@ int header_add(http_headers* h, header* new_h) {
 
   h->list[h->length] = new_h;
   h->length += 1;
+  return 0;
+}
+
+int header_add(http_headers* h, const char* key, const char* val) {
+  header* head = malloc(sizeof(header));
+  if (head == NULL) return -1;
+
+  char* k = strdup(key);
+  if (k == NULL) {
+    free(head);
+    return -1;
+  }
+
+  char* v = strdup(val);
+  if (v == NULL) {
+    free(k);
+    free(head);
+    return -1;
+  }
+
+  head->key = k;
+  head->value = v;
+
+  if (header_add_header(h, head) < 0) {
+    free(v);
+    free(k);
+    free(head);
+    return -1;
+  }
   return 0;
 }

@@ -123,13 +123,17 @@ static ssize_t steps(http_request* r, char* buf, size_t buf_len) {
         if (header_buf == NULL) return (ssize_t)index;
 
         header* h = parse_header(header_buf);
-        if (h == NULL) return ERROR_ABORT;
+        if (h == NULL) {
+          free(header_buf);
+          return ERROR_ABORT;
+        }
+        free(header_buf);
 
         size_t diff = cursor - buf;
         buf += diff;
         index += diff;
 
-        if (header_add(r->headers, h) < 0) break;
+        if (header_add_header(r->headers, h) < 0) break;
       }
 
       int leftover_lf = strlen(HTTP_LINE_FEED);  // skip the leftover \r\n
@@ -159,12 +163,12 @@ static ssize_t steps(http_request* r, char* buf, size_t buf_len) {
       // cannot get body length
       // TODO: make it consume the entire buffer if not body length was provided
       if (b <= 0) {
-        body_add(r->body, buf, buf_len - index);
+        body_concat(r->body, buf, buf_len - index);
         r->_state = FINISH;
         return (ssize_t)buf_len;
       }
 
-      if (body_add(r->body, buf, b) < 0) return ERROR_ABORT;
+      if (body_concat(r->body, buf, b) < 0) return ERROR_ABORT;
 
       buf += b;
       index += b;
@@ -184,6 +188,8 @@ http_request* read_request(int c_sckt) {
   // timeout.tv_usec = 100;
 
   http_request* r = malloc(sizeof(http_request));
+  if (r == NULL) return NULL;
+
   r->_state = REQUEST_LINE;
   r->headers = headers_new(10);
   r->body = body_new();
@@ -253,15 +259,7 @@ void free_request(http_request* r) {
     free(r->request_line);
   }
 
-  if (r->headers != NULL) {
-    for (int i = 0; i < r->headers->length; i++)
-      free_header(r->headers->list[i]);
-
-    free(r->headers);
-  }
-
-  if (r->body != NULL) {
-    free_body(r->body);
-    free(r->body);
-  }
+  free_headers(r->headers);
+  free_body(r->body);
+  free(r);
 }

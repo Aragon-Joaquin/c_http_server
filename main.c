@@ -1,13 +1,16 @@
 #include <netinet/in.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/poll.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
+#include "src/body.h"
 #include "src/headers.h"
 #include "src/http.h"
 #include "src/request.h"
+#include "src/response.h"
 #include "src/socket.h"
 
 #define PORT "8080"
@@ -26,18 +29,32 @@ int main(void) {
   while (1) {
     int c_sckt = accept(s_fd, NULL, NULL);
 
-    http_request* r = read_request(c_sckt);
-    if (r == NULL) {
+    http_request* req = read_request(c_sckt);
+    if (req == NULL) {
       close(c_sckt);
       continue;
     }
 
 #if LOG_REQUEST
-    log_req(r);
+    log_req(req);
 #endif
 
-    free_request(r);
+    http_response* res = response_new();
+    if (res == NULL) {
+      free_request(req);
+      close(c_sckt);
+    }
+
+    char* message = "Hello, World!";
+    body_concat(res->body, message, strlen(message));
+    header_add(res->headers, "Content-Length", "13");
+    header_add(res->headers, "Content-Type", "text/plain");
+    response_send(res, c_sckt);
+
+    free_request(req);
+    free_response(res);
     close(c_sckt);
+    break;
   }
 
   close(s_fd);

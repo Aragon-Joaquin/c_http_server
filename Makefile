@@ -1,21 +1,26 @@
 DIST_FOLDER:="./build"
 WARN_FLAGS:=-Wall -Wextra -Wpedantic -Wswitch-enum -Wshadow -Wfloat-equal -Winit-self -Wpointer-arith
+EXTRA_FLAGS:=-std=c11 -D_POSIX_C_SOURCE=200809L
 
 GDB_PORT:=12344
 
 
 build:
 	@mkdir -p $(DIST_FOLDER)
-	@gcc main.c ./src/*.c -o $(DIST_FOLDER)/server $(WARN_FLAGS) -std=c11 -D_POSIX_C_SOURCE=200809L
+	@gcc main.c ./src/*.c -o $(DIST_FOLDER)/server $(WARN_FLAGS) $(EXTRA_FLAGS)
 
-debug: 
-	@gcc main.c ./src/*.c -o $(DIST_FOLDER)/server $(WARN_FLAGS) -std=c11 -g
+debug:
+	@gcc main.c ./src/*.c -o $(DIST_FOLDER)/server $(WARN_FLAGS) $(EXTRA_FLAGS) -g
+
+gdb: debug
 	 # @gdbserver localhost:$(GDB_PORT) $(DIST_FOLDER)/server
 	@gdb -tui $(DIST_FOLDER)/server
 
+valgrind: debug
+	@valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes --log-file=valgrind-out.txt $(DIST_FOLDER)/server
 
 curl-post:
-	@curl -X POST localhost:8080 \
+	@curl -X POST localhost:8080 -i \
      -H "Content-Type: text/plain" \
      -d "ALL MY FEARS SCREAM IM THE NEXT ONE"
 test:
@@ -27,4 +32,4 @@ clean:
 
 all: clean test build
 
-.PHONY: all clean test build debug
+.PHONY: all clean test build debug gdb valgrind

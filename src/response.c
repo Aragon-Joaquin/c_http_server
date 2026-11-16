@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <unistd.h>
 
 #include "body.h"
 #include "headers.h"
@@ -79,4 +80,13 @@ void response_send(http_response* r, int fd) {
   add_buff(r, r->body->body, r->body->length);
 
   send(fd, r->_buf, r->_length, 0);
+}
+
+void free_response(http_response* res) {
+  if (res == NULL) return;
+
+  free_headers(res->headers);
+  free_body(res->body);
+  if (res->_buf != NULL) free(res->_buf);
+  free(res);
 }

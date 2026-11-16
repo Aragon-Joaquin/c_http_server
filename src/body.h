@@ -14,7 +14,7 @@ typedef struct {
 } http_body;
 
 http_body* body_new(void);
-int body_add(http_body* b, const char* item, size_t s);
+int body_concat(http_body* b, const char* item, size_t s);
 void free_body(http_body* b);
 
 #endif

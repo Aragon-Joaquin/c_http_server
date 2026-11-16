@@ -25,7 +25,7 @@ http_body* body_new(void) {
   return b;
 }
 
-int body_add(http_body* b, const char* item, size_t s) {
+int body_concat(http_body* b, const char* item, size_t s) {
   if (b == NULL || s > MAX_BODY_CAPACITY) return -1;
 
   if (b->length + s > b->capacity) {
@@ -56,4 +56,5 @@ int body_add(http_body* b, const char* item, size_t s) {
 void free_body(http_body* b) {
   if (b == NULL) return;
   free(b->body);
+  free(b);
 }

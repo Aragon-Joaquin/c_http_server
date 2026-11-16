@@ -23,8 +23,11 @@ typedef struct {
 } http_headers;
 
 http_headers* headers_new(int cap);
-int header_add(http_headers* h, header* new_h);
+int header_add_header(http_headers* h, header* new_h);
+int header_add(http_headers* h, const char* key, const char* val);
+
 header* parse_header(const char* header_buf);
-void free_header(header* h);
+
+void free_headers(http_headers* h);
 
 #endif  // !_HEADERS_H
