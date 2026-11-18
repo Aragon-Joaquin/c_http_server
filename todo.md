@@ -5,6 +5,9 @@
 - [ ] implement http 1.0
 - [ ] implement http 2.0
 - [ ] implement/copy/clone a hash map implementation
+- [ ] encrypt/compress data https://www.openssl.org/
+
+
 
 - [ ] upgrade to pools:
 

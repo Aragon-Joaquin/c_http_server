@@ -1,10 +1,7 @@
 #ifndef _ROUTES_H
 #define _ROUTES_H
 
-#include "internal/request.h"
-#include "internal/response.h"
-
-typedef void (*http_func)(http_request* req, http_response* res);
+#include "../types.h"
 
 // we treat :id as different routes.
 // /foo/bar/:id != /foo/bar
@@ -27,5 +24,7 @@ struct route_children {
 
 route_node* create_node(const char* route, route_node* parent);
 void free_node(route_node* n);
+int add_children(struct route_children* r, route_node* node);
+route_node* match_node(route_node* r, const char* pattern);
 
 #endif

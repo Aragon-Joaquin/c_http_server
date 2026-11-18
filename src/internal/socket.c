@@ -5,7 +5,7 @@
 
 #include "utils.h"
 
-static int socket_opts(int s_fd) {
+inline static int socket_opts(int s_fd) {
   // reuse port
   int reuse = 1;
   if (setsockopt(s_fd, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse)) < 0) {
@@ -40,12 +40,12 @@ int create_socket_modern(char* port, int backlog) {
       continue;
     }
 
+    if (socket_opts(sockfd) != 0) return -1;
+
     if (bind(sockfd, res->ai_addr, res->ai_addrlen) != 0) {
       print_error("couldn't bind to the socket_fd to the address");
       return -1;
     }
-
-    if (socket_opts(sockfd) != 0) return -1;
 
     break;
   }

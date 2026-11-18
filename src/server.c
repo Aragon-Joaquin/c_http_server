@@ -12,8 +12,9 @@
 #include "internal/http.h"
 #include "internal/request.h"
 #include "internal/response.h"
+#include "internal/routes.h"
 #include "internal/socket.h"
-#include "routes.h"
+#include "types.h"
 
 static void log_req(http_request* r) {
   printf("method: %s\n", all_http_methods[r->request_line->method]);
@@ -87,11 +88,14 @@ int listen_server(creo_server* s) {
       continue;
     }
 
-    // char* message = "Hello, World!";
-    // body_concat(res->body, message, strlen(message));
-    // header_add(res->headers, "Content-Length", "13");
-    // header_add(res->headers, "Content-Type", "text/plain");
-    // response_send(res, c_sckt);
+    route_node* n = match_node(s->root, req->request_line->path);
+    if (n != NULL) {
+      http_func func = n->funcs[req->request_line->method];
+      if (func != NULL) {
+        func(req, res);
+        response_send(res, c_sckt);
+      }
+    }
 
     free_request(req);
     free_response(res);
