@@ -1,13 +1,10 @@
 #include <stdio.h>
-#include <string.h>
 
 #include "server.h"
 
-static void error_route(char* pattern, char* route) {
-  char buf[40 + strlen(pattern) + strlen(route)];
-  snprintf(buf, sizeof(buf), "Cannot assign pattern %s to route %s", pattern,
-           route);
-  perror(buf);
+inline static void error_route(char* pattern, const char* route) {
+  fprintf(stderr, "[ERROR]: Cannot assign pattern %s to route %s \n", pattern,
+          route);
 }
 
 void get(creo_server* r, char* pattern, http_func f) {

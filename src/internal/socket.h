@@ -3,7 +3,7 @@
 
 #include <netinet/in.h>
 
-int create_socket_modern(char* port, int backlog);
+int create_socket_modern(const char* port, int backlog);
 
 // NOTE: old way of doing it
 int create_socket(void);

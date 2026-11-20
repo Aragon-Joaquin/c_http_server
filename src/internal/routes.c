@@ -1,11 +1,12 @@
 #include "routes.h"
 
+#include <stddef.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
 #include "http.h"
-#include "utils.h"
 
 #define DEF_CHILDREN_SIZE 5
 
@@ -28,10 +29,18 @@ static struct route_children* init_children(void) {
 void free_node(route_node* n) {
   if (n == NULL) return;
 
+  free(n->route);
+
   for (int i = 0; i < n->_children->_len; i++) free(n->_children->items[i]);
 
   free(n->_children->items);
   free(n->_children);
+
+  for (int i = 0; i < HTTP_METHOD_COUNT; i++) {
+    http_func f = n->funcs[i];
+    if (f == NULL) continue;
+    free(f);
+  }
   free(n->funcs);
   free(n);
 }
@@ -63,7 +72,7 @@ route_node* create_node(const char* route, route_node* parent) {
     return NULL;
   }
 
-  r->route = route;
+  r->route = strdup(route);
   r->parent = parent;
   r->funcs = fun;
 
@@ -78,30 +87,73 @@ route_node* create_node(const char* route, route_node* parent) {
   return r;
 }
 
-route_node* match_node(route_node* r, const char* pattern) {
-  if (r == NULL || pattern == NULL) return NULL;
-  if (strlen(pattern) < 1 || pattern[0] != '/') return NULL;
+route_node* search_node(route_node* r, const char* path) {
+  if (r == NULL || path == NULL) return NULL;
 
-  // skip the first '/'
-  char* cursor = pattern + 1;
+  while (*path == '/') path++;
+  if (*path == '\0') return r;
 
-  char* prefix = string_split(&cursor, "/", strlen(pattern));
-  if (prefix == NULL) return r;  // /foo
+  if (r->_children == NULL || r->_children->items == NULL) return NULL;
+
+  char* slash = strchr(path, '/');
+  size_t seg_len = slash ? (size_t)(slash - path) : strlen(path);
+
+  char total_path[seg_len + 1];
+  memcpy(total_path, path, seg_len);
+  total_path[seg_len] = '\0';
 
   for (int i = 0; i < r->_children->_len; i++) {
     route_node* n = r->_children->items[i];
-    if (n == NULL) continue;
+    if (n == NULL || n->route == NULL) continue;
 
-    char* c = n->route;
-    char* res = string_split(&c, "/", strlen(prefix));
-    if (res == NULL) continue;
-
-    if (strcmp(prefix, res) == 0) return match_node(n, cursor);
+    if (strncmp(n->route, total_path, seg_len) == 0 &&
+        n->route[seg_len] == '\0')
+      return search_node(n, slash != NULL ? slash : "");
   }
+  return NULL;
+}
 
+inline static route_node* node_create(route_node* r, const char* prefix) {
   route_node* node = create_node(prefix, r);
   if (node == NULL) return NULL;
   if (add_children(r->_children, node) < 0) return NULL;
 
-  return match_node(node, cursor);
+  return node;
+}
+
+route_node* match_node(route_node* r, const char* pattern) {
+#define MAX_ROUTE_LEN 100
+  if (r == NULL || pattern == NULL) return NULL;
+
+  while (*pattern == '/') pattern++;  // skip first '/'
+  if (*pattern == '\0') return r;     // if its only '/'
+
+  // we get the "health" out of "health/status"
+  char* next_slash = strchr(pattern, '/');  // /status
+  size_t slash_len =
+      next_slash ? (size_t)(next_slash - pattern) : strlen(pattern);
+
+  char prev_slash[slash_len + 1];
+  memcpy(prev_slash, pattern, slash_len);  // health
+  prev_slash[slash_len] = '\0';
+
+  // if it returned NULL...
+  next_slash = next_slash != NULL ? next_slash : "/";
+
+  // not necessary but whatever
+  // if (r->_children == NULL || r->_children->items == NULL) goto create;
+
+  // we search if it already exists
+  for (int i = 0; i < r->_children->_len; i++) {
+    route_node* n = r->_children->items[i];
+    if (n == NULL || n->route == NULL) continue;
+
+    if (strncmp(n->route, prev_slash, slash_len) == 0 &&
+        n->route[slash_len] == '\0')
+      return match_node(n, next_slash);
+  }
+
+  // if not, append the children to the current parent node
+  route_node* node = node_create(r, prev_slash);
+  return match_node(node, next_slash);
 }

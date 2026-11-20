@@ -26,5 +26,6 @@ route_node* create_node(const char* route, route_node* parent);
 void free_node(route_node* n);
 int add_children(struct route_children* r, route_node* node);
 route_node* match_node(route_node* r, const char* pattern);
+route_node* search_node(route_node* r, const char* path);
 
 #endif

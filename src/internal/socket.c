@@ -17,7 +17,7 @@ inline static int socket_opts(int s_fd) {
 }
 
 // NOTE: required _POSIX_C_VERSION >2001
-int create_socket_modern(char* port, int backlog) {
+int create_socket_modern(const char* port, int backlog) {
   struct addrinfo hints, *res;
 
   memset(&hints, 0, sizeof hints);

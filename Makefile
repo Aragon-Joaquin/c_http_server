@@ -1,10 +1,9 @@
 DIST_FOLDER:="./build"
-FILES_TARGET:=main.c ./src/*.c ./src/internal/*.c
+FILES_TARGET:=main.c controllers.c ./src/*.c ./src/internal/*.c 
 WARN_FLAGS:=-Wall -Wextra -Wpedantic -Wswitch-enum -Wshadow -Wfloat-equal -Winit-self -Wpointer-arith
 EXTRA_FLAGS:=-std=c11 -D_POSIX_C_SOURCE=200809L
 
 GDB_PORT:=12344
-
 
 build:
 	@mkdir -p $(DIST_FOLDER)
@@ -21,7 +20,7 @@ valgrind: debug
 	@valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes --log-file=valgrind-out.txt $(DIST_FOLDER)/server
 
 curl-post:
-	@curl -X POST localhost:8080 -i \
+	@curl -X POST localhost:8081 -i \
      -H "Content-Type: text/plain" \
      -d "ALL MY FEARS SCREAM IM THE NEXT ONE"
 test:

@@ -3,6 +3,7 @@
 #include <netinet/in.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/poll.h>
 #include <sys/socket.h>
 #include <unistd.h>
@@ -65,6 +66,14 @@ creo_server* new_server(const char* port, creo_opts* _) {
   return s;
 }
 
+inline static void empty_route(http_request* req, http_response* res) {
+  char* message = "Route not found";
+  res->code = NOT_FOUND;
+  body_concat(res->body, message, strlen(message));
+  header_add(res->headers, "Content-Length", "15");
+  header_add(res->headers, "Content-Type", "text/plain");
+}
+
 int listen_server(creo_server* s) {
   printf("Listening server to port %s \n\n", s->_port);
 
@@ -88,15 +97,22 @@ int listen_server(creo_server* s) {
       continue;
     }
 
-    route_node* n = match_node(s->root, req->request_line->path);
-    if (n != NULL) {
-      http_func func = n->funcs[req->request_line->method];
-      if (func != NULL) {
-        func(req, res);
-        response_send(res, c_sckt);
-      }
+    route_node* n = search_node(s->root, req->request_line->path);
+    if (n == NULL) {
+      empty_route(req, res);
+      goto clean;
     }
 
+    http_func func = n->funcs[req->request_line->method];
+    if (func == NULL) {
+      empty_route(req, res);
+      goto clean;
+    }
+
+    func(req, res);
+
+  clean:
+    response_send(res, c_sckt);
     free_request(req);
     free_response(res);
     close(c_sckt);
