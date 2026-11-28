@@ -14,7 +14,7 @@ http_body* body_new(void) {
   http_body* b = malloc(sizeof(http_body));
   if (b == NULL) return NULL;
 
-  b->body = calloc(sizeof(char), BODY_DEF_CAPACITY);
+  b->body = calloc(BODY_DEF_CAPACITY, sizeof(char));
   if (b->body == NULL) {
     free(b);
     return NULL;
@@ -28,11 +28,13 @@ http_body* body_new(void) {
 int body_concat(http_body* b, const char* item, size_t s) {
   if (b == NULL || s > MAX_BODY_CAPACITY) return -1;
 
-  if (b->length + s > b->capacity) {
-    int64_t req = b->length + s;
+  if (s == 0) return -1;
+
+  if ((b->length + s) > b->capacity) {
+    size_t req = (b->length + s);
     if (req > MAX_BODY_CAPACITY) return -1;
 
-    int64_t new_c = b->capacity == 0 ? 128 : b->capacity;
+    size_t new_c = b->capacity == 0 ? 128 : b->capacity;
     while (new_c < req) {
       new_c *= 5;
       if (new_c < MAX_BODY_CAPACITY) continue;

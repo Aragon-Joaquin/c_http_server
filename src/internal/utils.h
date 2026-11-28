@@ -7,6 +7,8 @@
 #include <string.h>
 #include <unistd.h>
 
+typedef enum { FALSE = 0, TRUE = 1 } Bool;
+
 static inline void print_error(const char* error_msg) {
   char buf[256];
   snprintf(buf, sizeof(buf), "ERROR: %s\n", error_msg);

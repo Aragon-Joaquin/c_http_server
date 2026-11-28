@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <stdnoreturn.h>
 #include <string.h>
+#include <sys/cdefs.h>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -108,6 +109,7 @@ static ssize_t steps(http_request* r, char* buf, size_t buf_len) {
       buf += index;
       r->request_line = rline;
       r->_state = HEADERS;
+      __attribute__((fallthrough));
     }
 
     case HEADERS: {
@@ -142,6 +144,7 @@ static ssize_t steps(http_request* r, char* buf, size_t buf_len) {
 
       state_machine m = r->request_line->method != GET ? BODY : FINISH;
       r->_state = m;
+      __attribute__((fallthrough));
     }
 
     case BODY: {
@@ -173,6 +176,7 @@ static ssize_t steps(http_request* r, char* buf, size_t buf_len) {
       buf += b;
       index += b;
       r->_state = FINISH;
+      __attribute__((fallthrough));
     }
 
     case FINISH:

@@ -1,6 +1,6 @@
 DIST_FOLDER:="./build"
 FILES_TARGET:=main.c controllers.c ./src/*.c ./src/internal/*.c 
-WARN_FLAGS:=-Wall -Wextra -Wpedantic -Wswitch-enum -Wshadow -Wfloat-equal -Winit-self -Wpointer-arith
+WARN_FLAGS:=-Wall -Wextra -Wpedantic -Wswitch-enum -Wshadow -Wfloat-equal -Winit-self -Wpointer-arith -Werror
 EXTRA_FLAGS:=-std=c11 -D_POSIX_C_SOURCE=200809L
 
 GDB_PORT:=12344
@@ -12,6 +12,9 @@ build:
 debug:
 	@gcc $(FILES_TARGET) -o $(DIST_FOLDER)/server $(WARN_FLAGS) $(EXTRA_FLAGS) -g
 
+run: build
+	@./$(DIST_FOLDER)/server
+
 gdb: debug
 	 # @gdbserver localhost:$(GDB_PORT) $(DIST_FOLDER)/server
 	@gdb -tui $(DIST_FOLDER)/server
@@ -20,6 +23,7 @@ valgrind: debug
 	@valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes --log-file=valgrind-out.txt $(DIST_FOLDER)/server
 
 curl-post:
+	@echo "" #newline run
 	@curl -X POST localhost:8081 -i \
      -H "Content-Type: text/plain" \
      -d "ALL MY FEARS SCREAM IM THE NEXT ONE"
@@ -30,6 +34,6 @@ clean:
 	@rm -rf $(DIST_FOLDER)
 
 
-all: clean test build
+all: clean test build run
 
-.PHONY: all clean test build debug gdb valgrind
+.PHONY: all clean test build debug gdb valgrind run

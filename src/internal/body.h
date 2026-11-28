@@ -9,7 +9,7 @@
 typedef struct {
   char* body;
   size_t length;
-  int64_t capacity;
+  size_t capacity;
 
 } http_body;
 

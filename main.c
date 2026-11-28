@@ -11,13 +11,15 @@
 
 int main(void) {
   // init
-  creo_server* r = new_server(PORT, NULL);
+  creo_server* r = new_server(PORT);
   if (r == NULL) {
     printf("Couldn't initialze the server\n");
     return EXIT_FAILURE;
   }
 
   // TODO: register middlewares
+
+  // middleware(r, "/health", print_request, MID_INHERIT | MID_???
 
   // TODO: register routes
   post(r, "/", post_root);

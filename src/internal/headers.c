@@ -1,5 +1,3 @@
-
-
 #include "headers.h"
 
 #include <stddef.h>
@@ -17,12 +15,12 @@
 
 static void free_header(header* h) {
   if (h == NULL) return;
-  free(h->key);
-  free(h->value);
+  free((void*)h->key);
+  free((void*)h->value);
   free(h);
 }
 
-header* parse_header(const char* header_buf) {
+header* parse_header(char* header_buf) {
   if (header_buf == NULL) return NULL;
   char* cursor = header_buf;
   char* key = string_split(&cursor, HEADER_SEPARATOR, MAX_HEADER_KEY_LEN);

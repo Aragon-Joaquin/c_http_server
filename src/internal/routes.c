@@ -18,7 +18,7 @@ static struct route_children* init_children(void) {
   if (i == NULL) {
     free(c);
     return NULL;
-  }
+  };
 
   c->_cap = DEF_CHILDREN_SIZE;
   c->_len = 0;
@@ -29,19 +29,22 @@ static struct route_children* init_children(void) {
 void free_node(route_node* n) {
   if (n == NULL) return;
 
-  free(n->route);
+  free((void*)n->route);
+  // for (int i = 0; i < HTTP_METHOD_COUNT; i++) {
+  //   http_func f = n->funcs[i];
+  //   if (f == NULL) continue;
+  //   free(f);
+  // }
+  free(n->funcs);
 
-  for (int i = 0; i < n->_children->_len; i++) free(n->_children->items[i]);
+  for (int i = 0; i < n->_children->_len; i++) {
+    route_node* nd = n->_children->items[i];
+    free_node(nd);
+  }
 
   free(n->_children->items);
   free(n->_children);
 
-  for (int i = 0; i < HTTP_METHOD_COUNT; i++) {
-    http_func f = n->funcs[i];
-    if (f == NULL) continue;
-    free(f);
-  }
-  free(n->funcs);
   free(n);
 }
 

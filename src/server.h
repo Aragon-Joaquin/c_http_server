@@ -3,16 +3,16 @@
 
 #include "internal/routes.h"
 
-typedef struct {
-} creo_opts;
+// typedef struct {
+// } creo_opts;
 
 typedef struct {
   int _fd;
-  char* _port;
+  const char* _port;
   route_node* root;
 } creo_server;
 
-creo_server* new_server(const char* port, creo_opts* _);
+creo_server* new_server(const char* port);
 int listen_server(creo_server* s);
 void free_server(creo_server* s);
 

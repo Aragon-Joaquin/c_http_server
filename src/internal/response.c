@@ -18,7 +18,7 @@ static void add_buff(http_response* r, char* append, size_t size) {
   if (r == NULL || append == NULL) return;
 
   if ((size + r->_length) > r->_cap) {
-    int64_t new_c = (r->_cap + size) * 2;
+    size_t new_c = (r->_cap + size) * 2;
     char* nb = realloc(r->_buf, new_c);
     if (nb == NULL) return;
     r->_buf = nb;
@@ -67,11 +67,12 @@ void response_send(http_response* r, int fd) {
   // NOTE: headers
   for (int i = 0; i < r->headers->length; i++) {
     header* h = r->headers->list[i];
-    char header[MAX_HEADER_LENGTH];
-    if (snprintf(header, RLINE_DEF_SIZE, "%s: %s\r\n", h->key, h->value) < 0)
+    char buf_header[MAX_HEADER_LENGTH];
+    if (snprintf(buf_header, RLINE_DEF_SIZE, "%s: %s\r\n", h->key, h->value) <
+        0)
       continue;
 
-    add_buff(r, header, strlen(header));
+    add_buff(r, buf_header, strlen(buf_header));
   }
 
   add_buff(r, HTTP_LINE_FEED, strlen(HTTP_LINE_FEED));

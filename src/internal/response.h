@@ -1,6 +1,7 @@
 #ifndef _RESPONSE_H
 #define _RESPONSE_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 #include "body.h"
@@ -13,8 +14,8 @@ typedef struct {
   http_headers* headers;
   http_body* body;
 
-  int64_t _cap;
-  int64_t _length;
+  size_t _cap;
+  size_t _length;
   char* _buf;
 } http_response;
 

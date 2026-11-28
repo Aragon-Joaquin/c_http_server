@@ -8,6 +8,7 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
+#include "api.h"
 #include "internal/body.h"
 #include "internal/headers.h"
 #include "internal/http.h"
@@ -15,9 +16,8 @@
 #include "internal/response.h"
 #include "internal/routes.h"
 #include "internal/socket.h"
-#include "types.h"
 
-static void log_req(http_request* r) {
+__attribute__((unused)) static void log_req(http_request* r) {
   printf("method: %s\n", all_http_methods[r->request_line->method]);
   printf("path: %s\n", r->request_line->path);
   printf("version: %s\n", r->request_line->version);
@@ -37,7 +37,7 @@ static void log_req(http_request* r) {
 #define BACKLOG 16
 
 // TODO: listen to ctrl+c to close the s_fd;
-creo_server* new_server(const char* port, creo_opts* _) {
+creo_server* new_server(const char* port) {
   if (port == NULL) {
     port = DEF_PORT;
     printf("PORT is null. Fallback to %s \n", DEF_PORT);
@@ -66,7 +66,8 @@ creo_server* new_server(const char* port, creo_opts* _) {
   return s;
 }
 
-inline static void empty_route(http_request* req, http_response* res) {
+inline static void empty_route(__attribute__((unused)) http_request* _,
+                               http_response* res) {
   char* message = "Route not found";
   res->code = NOT_FOUND;
   body_concat(res->body, message, strlen(message));

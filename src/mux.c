@@ -1,5 +1,9 @@
 #include <stdio.h>
+#include <unistd.h>
 
+#include "api.h"
+#include "internal/request.h"
+#include "internal/routes.h"
 #include "server.h"
 
 inline static void error_route(char* pattern, const char* route) {
@@ -50,4 +54,16 @@ void delete(creo_server* r, char* pattern, http_func f) {
     return;
   }
   n->funcs[DELETE] = f;
+}
+
+void middleware(creo_server* r, char* pattern, http_func f) {
+  route_node* n = match_node(r->root, pattern);
+  if (n == NULL) {
+    fprintf(stderr, "[ERROR]: Cannot assign pattern %s to middleware! \n",
+            pattern);
+    return;
+  }
+
+  f(NULL, NULL);
+  // r->
 }
