@@ -4,6 +4,10 @@
 #include "internal/request.h"
 #include "internal/response.h"
 
+// NOTE: for the lsp to autocomplete in api.h instead of internal
+typedef http_request http_request;
+typedef http_response http_response;
+
 typedef void (*http_func)(http_request* req, http_response* res);
 
 typedef enum {

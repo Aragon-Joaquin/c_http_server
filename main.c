@@ -1,9 +1,9 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
 #include "controllers.h"
+#include "middlewares.h"
 #include "src/mux.h"
 #include "src/server.h"
 
@@ -19,7 +19,9 @@ int main(void) {
 
   // TODO: register middlewares
 
-  // middleware(r, "/health", print_request, MID_INHERIT | MID_???
+  // it prints from /health/status > /health > /
+  middleware(r, "/health", middleware_first);
+  middleware(r, "/", middleware_second);
 
   // TODO: register routes
   post(r, "/", post_root);

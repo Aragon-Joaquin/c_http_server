@@ -2,16 +2,16 @@
 #define _ROUTES_H
 
 #include "../api.h"
+#include "middleware.h"
 
 // we treat :id as different routes.
 // /foo/bar/:id != /foo/bar
 struct route_children;
 
 typedef struct Node {
-  // middlewares[]
-  // bool inherint_parent_middlewares
   struct Node* parent;
   const char* route;
+  Middleware* mid;
   http_func* funcs;  // Node[GET] -> get(), non routes = Node[PUT] -> NULL
   struct route_children* _children;
 } route_node;

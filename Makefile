@@ -1,5 +1,5 @@
 DIST_FOLDER:="./build"
-FILES_TARGET:=main.c controllers.c ./src/*.c ./src/internal/*.c 
+FILES_TARGET:=main.c controllers.c middlewares.c ./src/*.c ./src/internal/*.c 
 WARN_FLAGS:=-Wall -Wextra -Wpedantic -Wswitch-enum -Wshadow -Wfloat-equal -Winit-self -Wpointer-arith -Werror
 EXTRA_FLAGS:=-std=c11 -D_POSIX_C_SOURCE=200809L
 

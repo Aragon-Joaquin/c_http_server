@@ -2,6 +2,7 @@
 #include <unistd.h>
 
 #include "api.h"
+#include "internal/middleware.h"
 #include "internal/request.h"
 #include "internal/routes.h"
 #include "server.h"
@@ -64,6 +65,6 @@ void middleware(creo_server* r, char* pattern, http_func f) {
     return;
   }
 
-  f(NULL, NULL);
-  // r->
+  if (append_middleware(n->mid, f) < 0)
+    fprintf(stderr, "[ERROR]: Couldn't append middleware to %s\n", pattern);
 }

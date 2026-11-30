@@ -1,6 +1,7 @@
 
 #include "middleware.h"
 
+#include <math.h>
 #include <stdlib.h>
 #include <unistd.h>
 
@@ -8,7 +9,7 @@
 
 #define DEF_MIDDLEWARE_SIZE 3
 
-Middleware* new_middleware() {
+Middleware* new_middleware(void) {
   Middleware* m = malloc(sizeof(Middleware));
   if (m == NULL) return NULL;
 
@@ -30,4 +31,21 @@ void free_middleware(Middleware* m) {
 
   free(m->middlewares);
   free(m);
+}
+
+int append_middleware(Middleware* m, http_func f) {
+  if (m == NULL || f == NULL) return -1;
+
+  if (m->_len >= m->_cap) {
+    m->_cap *= 2;
+
+    http_func* n = realloc(m->middlewares, m->_cap * sizeof(http_func));
+    if (n == NULL) return -1;
+
+    m->middlewares = n;
+  }
+
+  m->middlewares[m->_len] = f;
+  m->_len += 1;
+  return 0;
 }

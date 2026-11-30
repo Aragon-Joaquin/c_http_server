@@ -7,6 +7,7 @@
 #include <unistd.h>
 
 #include "http.h"
+#include "middleware.h"
 
 #define DEF_CHILDREN_SIZE 5
 
@@ -44,6 +45,7 @@ void free_node(route_node* n) {
 
   free(n->_children->items);
   free(n->_children);
+  free_middleware(n->mid);
 
   free(n);
 }
@@ -69,15 +71,23 @@ route_node* create_node(const char* route, route_node* parent) {
   route_node* r = malloc(sizeof(route_node));
   if (r == NULL) return NULL;
 
+  Middleware* m = new_middleware();
+  if (m == NULL) {
+    free(r);
+    return NULL;
+  }
+
   http_func* fun = calloc(HTTP_METHOD_COUNT, sizeof(http_func));
   if (fun == NULL) {
     free(r);
+    free_middleware(m);
     return NULL;
   }
 
   r->route = strdup(route);
   r->parent = parent;
   r->funcs = fun;
+  r->mid = m;
 
   struct route_children* c = init_children();
   if (c == NULL) {
@@ -90,42 +100,11 @@ route_node* create_node(const char* route, route_node* parent) {
   return r;
 }
 
-route_node* search_node(route_node* r, const char* path) {
-  if (r == NULL || path == NULL) return NULL;
+typedef route_node*(walk_func)(route_node * parent, const char* segment);
 
-  while (*path == '/') path++;
-  if (*path == '\0') return r;
-
-  if (r->_children == NULL || r->_children->items == NULL) return NULL;
-
-  char* slash = strchr(path, '/');
-  size_t seg_len = slash ? (size_t)(slash - path) : strlen(path);
-
-  char total_path[seg_len + 1];
-  memcpy(total_path, path, seg_len);
-  total_path[seg_len] = '\0';
-
-  for (int i = 0; i < r->_children->_len; i++) {
-    route_node* n = r->_children->items[i];
-    if (n == NULL || n->route == NULL) continue;
-
-    if (strncmp(n->route, total_path, seg_len) == 0 &&
-        n->route[seg_len] == '\0')
-      return search_node(n, slash != NULL ? slash : "");
-  }
-  return NULL;
-}
-
-inline static route_node* node_create(route_node* r, const char* prefix) {
-  route_node* node = create_node(prefix, r);
-  if (node == NULL) return NULL;
-  if (add_children(r->_children, node) < 0) return NULL;
-
-  return node;
-}
-
-route_node* match_node(route_node* r, const char* pattern) {
-#define MAX_ROUTE_LEN 100
+static route_node* walk_path(route_node* r, const char* pattern,
+                             walk_func on_search, walk_func on_miss) {
+#define MAX_SLASH_LEN 255
   if (r == NULL || pattern == NULL) return NULL;
 
   while (*pattern == '/') pattern++;  // skip first '/'
@@ -136,6 +115,8 @@ route_node* match_node(route_node* r, const char* pattern) {
   size_t slash_len =
       next_slash ? (size_t)(next_slash - pattern) : strlen(pattern);
 
+  if (slash_len >= MAX_SLASH_LEN) return NULL;
+
   char prev_slash[slash_len + 1];
   memcpy(prev_slash, pattern, slash_len);  // health
   prev_slash[slash_len] = '\0';
@@ -143,20 +124,48 @@ route_node* match_node(route_node* r, const char* pattern) {
   // if it returned NULL...
   next_slash = next_slash != NULL ? next_slash : "/";
 
-  // not necessary but whatever
-  // if (r->_children == NULL || r->_children->items == NULL) goto create;
-
   // we search if it already exists
-  for (int i = 0; i < r->_children->_len; i++) {
-    route_node* n = r->_children->items[i];
-    if (n == NULL || n->route == NULL) continue;
+  if (r->_children != NULL && r->_children->items != NULL) {
+    for (int i = 0; i < r->_children->_len; i++) {
+      route_node* n = r->_children->items[i];
+      if (n == NULL || n->route == NULL) continue;
 
-    if (strncmp(n->route, prev_slash, slash_len) == 0 &&
-        n->route[slash_len] == '\0')
-      return match_node(n, next_slash);
+      if (strncmp(n->route, prev_slash, slash_len) == 0 &&
+          n->route[slash_len] == '\0') {
+        route_node* target = n;
+        if (on_search != NULL) {
+          target = on_search(n, prev_slash);
+          if (target == NULL) return NULL;
+        }
+        return walk_path(target, next_slash, on_search, on_miss);
+      }
+    }
   }
 
-  // if not, append the children to the current parent node
-  route_node* node = node_create(r, prev_slash);
-  return match_node(node, next_slash);
+  if (on_miss == NULL) return NULL;
+
+  route_node* new_r = on_miss(r, prev_slash);
+  if (new_r == NULL) return NULL;
+
+  return walk_path(new_r, next_slash, on_search, on_miss);
+}
+
+inline static route_node* node_create(route_node* r, const char* prefix) {
+  route_node* node = create_node(prefix, r);
+  if (node == NULL) return NULL;
+  if (add_children(r->_children, node) < 0) return NULL;
+
+  return node;
+}
+
+route_node* search_node(route_node* r, const char* path) {
+  return walk_path(r, path, NULL, NULL);
+}
+
+static route_node* create_child_on_miss(route_node* r, const char* segment) {
+  return node_create(r, segment);
+}
+
+route_node* match_node(route_node* r, const char* pattern) {
+  return walk_path(r, pattern, NULL, create_child_on_miss);
 }
