@@ -1,12 +1,21 @@
 - [ ] use nob.h?
 - [ ] benchmark with graphana k6 and improvements
 - [ ] implement http 2.0
-- [ ] encrypt/compress data https://www.openssl.org/
+- [ ] encrypt/compress data https://www.openssl.org/ (HTTPS)
 - [ ] make middlewares styled as golang (from "/" > "/health" > "/health/status") 
 - [ ] add a next() function argument for the middlewares
+- [ ] add circular buffers
+- [ ] add utils
+    - [ ] json send (encode)
+    - [ ] json receive (decode)
+    - [ ] limit http body
+    - [ ] get param
+    - [ ] extract url params
+- [ ] make private some types and only use the api.h on the client
+- [ ] only use a header file (api.h -> creo.h) in the client
+
 
 - [ ] upgrade to pools:
-
 ```c
 // pool of file descriptors. first element is for the server
 struct pollfd fds[MAX_CLIENTS + 1];

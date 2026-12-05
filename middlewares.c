@@ -4,12 +4,16 @@
 
 #include "src/api.h"
 
-void middleware_first(http_request* req, http_response* res) {
+int middleware_first(Request* req, ResponseWriter* res, Next n) {
   (void)res;
   printf("This middleware is executed first %s\n", req->request_line->path);
+  n();
+  return 1;
 }
 
-void middleware_second(http_request* req, http_response* res) {
+int middleware_second(Request* req, ResponseWriter* res, Next n) {
   (void)res;
   printf("This middleware is executed second %s\n", req->request_line->path);
+  n();
+  return 1;
 }

@@ -169,3 +169,54 @@ static route_node* create_child_on_miss(route_node* r, const char* segment) {
 route_node* match_node(route_node* r, const char* pattern) {
   return walk_path(r, pattern, NULL, create_child_on_miss);
 }
+
+// NOTE: middlewares
+__attribute__((unused)) static void next(middleware_ctx* ctx) {
+  // BUG: It breaks here since next has no parameters.
+  //  The solution? Or make the client pass the ctx in next() `next(ctx);` and
+  //  give it more control or make a global variable that tracks the current
+  //  middleware_ctx
+  ctx->current_index++;
+  if (ctx->current_index >= ctx->total_count) return;
+
+  middleware_func c = ctx->chain[ctx->current_index];
+  if (c == NULL) return;
+  c(ctx->req, ctx->res, (void (*)(void))next);
+}
+
+int execute_middlewares(route_node* n, http_request* req, http_response* res) {
+  if (n == NULL || req == NULL || res == NULL) return -1;
+
+  Middleware* chain = new_middleware();
+  if (chain == NULL) return -1;
+
+  for (route_node* cnode = n; cnode != NULL; cnode = cnode->parent) {
+    if (!cnode->mid || cnode->mid->_len <= 0) continue;
+
+    Middleware* m = cnode->mid;
+    for (int i = m->_len - 1; i >= 0; i--) {
+      middleware_func mw = m->middlewares[i];
+      if (!mw) continue;
+      if (append_middleware(chain, mw) < 0) {
+        free_middleware(chain);
+        return -1;
+      }
+    }
+  }
+
+  middleware_ctx ctx = {.chain = chain->middlewares,
+                        .current_index = -1,
+                        .total_count = chain->_len,
+                        .req = req,
+                        .res = res};
+
+  // next(&ctx);
+
+  if (ctx.current_index < chain->_len) {
+    free_middleware(chain);
+    return -1;
+  }
+
+  free_middleware(chain);
+  return 0;
+}

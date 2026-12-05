@@ -5,6 +5,8 @@
 #include <stdlib.h>
 #include <unistd.h>
 
+#include "routes.h"
+#include "types.h"
 #include "utils.h"
 
 #define DEF_MIDDLEWARE_SIZE 3
@@ -13,7 +15,7 @@ Middleware* new_middleware(void) {
   Middleware* m = malloc(sizeof(Middleware));
   if (m == NULL) return NULL;
 
-  http_func* f = calloc(DEF_MIDDLEWARE_SIZE, sizeof(http_func));
+  middleware_func* f = calloc(DEF_MIDDLEWARE_SIZE, sizeof(middleware_func));
   if (f == NULL) {
     free(m);
     return NULL;
@@ -33,13 +35,14 @@ void free_middleware(Middleware* m) {
   free(m);
 }
 
-int append_middleware(Middleware* m, http_func f) {
+int append_middleware(Middleware* m, middleware_func f) {
   if (m == NULL || f == NULL) return -1;
 
   if (m->_len >= m->_cap) {
     m->_cap *= 2;
 
-    http_func* n = realloc(m->middlewares, m->_cap * sizeof(http_func));
+    middleware_func* n =
+        realloc(m->middlewares, m->_cap * sizeof(middleware_func));
     if (n == NULL) return -1;
 
     m->middlewares = n;

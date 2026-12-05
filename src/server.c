@@ -12,12 +12,10 @@
 #include "internal/body.h"
 #include "internal/headers.h"
 #include "internal/http.h"
-#include "internal/middleware.h"
 #include "internal/request.h"
 #include "internal/response.h"
 #include "internal/routes.h"
 #include "internal/socket.h"
-#include "internal/utils.h"
 
 __attribute__((unused)) static void log_req(http_request* r) {
   printf("method: %s\n", all_http_methods[r->request_line->method]);
@@ -112,19 +110,10 @@ int listen_server(creo_server* s) {
       goto clean;
     }
 
-    // resolve middlewares
-    // TODO: improve this to be from / > /health > /health/status
-    for (route_node* cur = n; cur != NULL; cur = cur->parent) {
-      Middleware* m = cur->mid;
-      if (m == NULL || m->_len <= 0 || m->inherit == FALSE) continue;
-
-      for (int i = 0; i < m->_len; i++) {
-        http_func f = m->middlewares[i];
-        if (f == NULL) continue;
-        f(req, res);
-      }
-    }
-    func(req, res);
+    if (execute_middlewares(n, req, res) < 0)
+      printf("Error occured on Middlewares execution\n");
+    else
+      func(req, res);
 
   clean:
     response_send(res, c_sckt);

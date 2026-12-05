@@ -1,8 +1,8 @@
 #ifndef _ROUTES_H
 #define _ROUTES_H
 
-#include "../api.h"
 #include "middleware.h"
+#include "types.h"
 
 // we treat :id as different routes.
 // /foo/bar/:id != /foo/bar
@@ -27,5 +27,6 @@ void free_node(route_node* n);
 int add_children(struct route_children* r, route_node* node);
 route_node* match_node(route_node* r, const char* pattern);
 route_node* search_node(route_node* r, const char* path);
+int execute_middlewares(route_node* n, http_request* req, http_response* res);
 
 #endif

@@ -3,7 +3,6 @@
 
 #include "api.h"
 #include "internal/middleware.h"
-#include "internal/request.h"
 #include "internal/routes.h"
 #include "server.h"
 
@@ -57,7 +56,7 @@ void delete(creo_server* r, char* pattern, http_func f) {
   n->funcs[DELETE] = f;
 }
 
-void middleware(creo_server* r, char* pattern, http_func f) {
+void middleware(creo_server* r, char* pattern, middleware_func f) {
   route_node* n = match_node(r->root, pattern);
   if (n == NULL) {
     fprintf(stderr, "[ERROR]: Cannot assign pattern %s to middleware! \n",

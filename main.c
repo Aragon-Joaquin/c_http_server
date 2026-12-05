@@ -18,7 +18,6 @@ int main(void) {
   }
 
   // TODO: register middlewares
-
   // it prints from /health/status > /health > /
   middleware(r, "/health", middleware_first);
   middleware(r, "/", middleware_second);

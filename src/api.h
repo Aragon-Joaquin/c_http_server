@@ -1,14 +1,17 @@
 #ifndef _API_H
 #define _API_H
 
+#include "internal/middleware.h"
 #include "internal/request.h"
 #include "internal/response.h"
+#include "internal/types.h"
 
 // NOTE: for the lsp to autocomplete in api.h instead of internal
-typedef http_request http_request;
-typedef http_response http_response;
+typedef http_request Request;
+typedef http_response ResponseWriter;
 
-typedef void (*http_func)(http_request* req, http_response* res);
+typedef http_func CreoFunc;
+typedef next_func Next;
 
 typedef enum {
   TEXT_PLAIN = 0,

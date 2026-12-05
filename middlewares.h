@@ -3,7 +3,7 @@
 
 #include "src/api.h"
 
-void middleware_first(http_request* req, http_response* res);
-void middleware_second(http_request* req, http_response* res);
+int middleware_first(Request* req, ResponseWriter* res, Next n);
+int middleware_second(Request* req, ResponseWriter* res, Next n);
 
 #endif
