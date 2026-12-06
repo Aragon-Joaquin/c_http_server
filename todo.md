@@ -1,9 +1,12 @@
-- [ ] use nob.h?
-- [ ] benchmark with graphana k6 and improvements
+- [ ] make request via LAN
+- [ ] make more middlewares
+    - [ ] Rate limiter
+    - [ ] CORS
+    - [ ] A better logging (ip, time, path & method)
+- [ ] add a void* to `middleware_ctx` for passing information via middlewares like golang
+- [ ] add a keepalive connection support
 - [ ] implement http 2.0
 - [ ] encrypt/compress data https://www.openssl.org/ (HTTPS)
-- [ ] make middlewares styled as golang (from "/" > "/health" > "/health/status") 
-- [ ] add a next() function argument for the middlewares
 - [ ] add circular buffers
 - [ ] add utils
     - [ ] json send (encode)
@@ -25,6 +28,10 @@ fds[0].events = POLLIN;
 
 ## Archive
 
+- [x] benchmark with oha/vegeta and improvements
+- [x] make middlewares styled as golang (from "/" > "/health" > "/health/status") 
+- [x] add a next() function argument for the middlewares
 - [x] make this into a library
 - [x] implement http 1.0
 - [x] use valgrind.
+- [?] use nob.h? @shelved(Reason: not important)

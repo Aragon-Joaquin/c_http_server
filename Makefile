@@ -3,6 +3,10 @@ FILES_TARGET:=main.c controllers.c middlewares.c ./src/*.c ./src/internal/*.c
 WARN_FLAGS:=-Wall -Wextra -Wpedantic -Wswitch-enum -Wshadow -Wfloat-equal -Winit-self -Wpointer-arith -Werror
 EXTRA_FLAGS:=-std=c11 -D_POSIX_C_SOURCE=200809L
 
+LOAD_CONCURRENT:=10
+LOAD_REQUESTS:=1000
+LOAD_URL:=http://127.0.0:8081
+
 GDB_PORT:=12344
 
 build:
@@ -27,8 +31,18 @@ curl-post:
 	@curl -X POST localhost:8081 -i \
      -H "Content-Type: text/plain" \
      -d "ALL MY FEARS SCREAM IM THE NEXT ONE"
+
 test:
 	@echo "not implemented"
+
+oha:
+	@echo "=== GET /health ==="
+	@oha -c $(LOAD_CONCURRENT) -n $(LOAD_REQUESTS) --disable-keepalive $(LOAD_URL)/health
+
+oha-post:
+	@echo "=== POST / ==="
+	@oha -c $(LOAD_CONCURRENT) -n $(LOAD_REQUESTS) --disable-keepalive -m POST -d "hello world" $(LOAD_URL)/
+
 
 clean:
 	@rm -rf $(DIST_FOLDER)
@@ -36,4 +50,4 @@ clean:
 
 all: clean test build run
 
-.PHONY: all clean test build debug gdb valgrind run
+.PHONY: all clean test build debug gdb valgrind run load oha oha-post
