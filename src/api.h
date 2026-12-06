@@ -12,6 +12,7 @@ typedef http_response ResponseWriter;
 
 typedef http_func CreoFunc;
 typedef next_func Next;
+typedef middleware_ctx CreoContext;
 
 typedef enum {
   TEXT_PLAIN = 0,

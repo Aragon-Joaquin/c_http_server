@@ -13,8 +13,7 @@
     - [ ] extract url params
 - [ ] make private some types and only use the api.h on the client
 - [ ] only use a header file (api.h -> creo.h) in the client
-
-
+- [ ] expand status code descriptions (boring!) in http.c
 - [ ] upgrade to pools:
 ```c
 // pool of file descriptors. first element is for the server

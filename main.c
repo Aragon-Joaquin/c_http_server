@@ -18,9 +18,9 @@ int main(void) {
   }
 
   // TODO: register middlewares
-  // it prints from /health/status > /health > /
-  middleware(r, "/health", middleware_first);
+  // it prints from / > /health > /health/status
   middleware(r, "/", middleware_second);
+  middleware(r, "/health", middleware_first);
 
   // TODO: register routes
   post(r, "/", post_root);

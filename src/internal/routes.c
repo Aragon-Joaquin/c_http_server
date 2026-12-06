@@ -171,17 +171,18 @@ route_node* match_node(route_node* r, const char* pattern) {
 }
 
 // NOTE: middlewares
-__attribute__((unused)) static void next(middleware_ctx* ctx) {
-  // BUG: It breaks here since next has no parameters.
-  //  The solution? Or make the client pass the ctx in next() `next(ctx);` and
-  //  give it more control or make a global variable that tracks the current
-  //  middleware_ctx
+static void next(middleware_ctx* ctx) {
+  if (ctx == NULL) {
+    ctx->success = -1;
+    return;
+  }
+
   ctx->current_index++;
   if (ctx->current_index >= ctx->total_count) return;
 
   middleware_func c = ctx->chain[ctx->current_index];
   if (c == NULL) return;
-  c(ctx->req, ctx->res, (void (*)(void))next);
+  c(ctx->req, ctx->res, next, ctx);
 }
 
 int execute_middlewares(route_node* n, http_request* req, http_response* res) {
@@ -208,11 +209,12 @@ int execute_middlewares(route_node* n, http_request* req, http_response* res) {
                         .current_index = -1,
                         .total_count = chain->_len,
                         .req = req,
-                        .res = res};
+                        .res = res,
+                        .success = 0};
 
-  // next(&ctx);
+  next(&ctx);
 
-  if (ctx.current_index < chain->_len) {
+  if (ctx.current_index < chain->_len || ctx.success != 0) {
     free_middleware(chain);
     return -1;
   }

@@ -8,7 +8,6 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
-#include "api.h"
 #include "internal/body.h"
 #include "internal/headers.h"
 #include "internal/http.h"
@@ -18,7 +17,8 @@
 #include "internal/socket.h"
 
 __attribute__((unused)) static void log_req(http_request* r) {
-  printf("method: %s\n", all_http_methods[r->request_line->method]);
+  const char* m = get_http_method(r->request_line->method);
+  printf("method: %s\n", m);
   printf("path: %s\n", r->request_line->path);
   printf("version: %s\n", r->request_line->version);
 

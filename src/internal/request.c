@@ -21,17 +21,6 @@
 // #define NEEDS_MORE_DATA (-1)
 #define ERROR_ABORT (-2)
 
-static http_methods get_method(char* method) {
-  if (method == NULL) return -1;
-
-  if (strcmp(method, all_http_methods[GET]) == 0) return GET;
-  if (strcmp(method, all_http_methods[PUT]) == 0) return PUT;
-  if (strcmp(method, all_http_methods[POST]) == 0) return POST;
-  if (strcmp(method, all_http_methods[PATCH]) == 0) return PATCH;
-  if (strcmp(method, all_http_methods[DELETE]) == 0) return DELETE;
-  return -1;
-}
-
 // TODO: make cleanup of this
 static http_request_line* parse_request_line(char* buf) {
   if (buf == NULL) return NULL;
@@ -47,7 +36,7 @@ static http_request_line* parse_request_line(char* buf) {
 
   // NOTE: get method
   char* method_str = string_split(&cursor, " ", MAX_METHOD_LEN);
-  http_methods method = get_method(method_str);
+  http_methods method = get_method_by_string(method_str);
   free(method_str);
   if (method < 0) goto cleanup;
   r_line->method = method;

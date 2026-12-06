@@ -5,10 +5,21 @@
 #include "response.h"
 #include "utils.h"
 
-typedef void (*next_func)(void);
+typedef struct middleware_ctx middleware_ctx;
+
+typedef void (*next_func)(middleware_ctx*);
 
 typedef int (*middleware_func)(http_request* req, http_response* res,
-                               next_func next);
+                               next_func next, middleware_ctx* ctx);
+
+struct middleware_ctx {
+  middleware_func* chain;
+  int current_index;
+  int total_count;
+  int success;
+  http_request* req;
+  http_response* res;
+};
 
 typedef struct {
   int _len;
@@ -16,14 +27,6 @@ typedef struct {
   middleware_func* middlewares;
   Bool inherit;
 } Middleware;
-
-typedef struct {
-  middleware_func* chain;
-  int current_index;
-  int total_count;
-  http_request* req;
-  http_response* res;
-} middleware_ctx;
 
 Middleware* new_middleware(void);
 void free_middleware(Middleware* m);

@@ -1,12 +1,9 @@
 
 #include "middleware.h"
 
-#include <math.h>
 #include <stdlib.h>
 #include <unistd.h>
 
-#include "routes.h"
-#include "types.h"
 #include "utils.h"
 
 #define DEF_MIDDLEWARE_SIZE 3

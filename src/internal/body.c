@@ -1,5 +1,3 @@
-
-
 #include "body.h"
 
 #include <stddef.h>

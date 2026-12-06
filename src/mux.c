@@ -1,7 +1,6 @@
 #include <stdio.h>
 #include <unistd.h>
 
-#include "api.h"
 #include "internal/middleware.h"
 #include "internal/routes.h"
 #include "server.h"
