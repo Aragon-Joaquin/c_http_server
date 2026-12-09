@@ -1,7 +1,9 @@
 #include "api.h"
 
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "internal/headers.h"
 #include "internal/response.h"
@@ -14,12 +16,12 @@ const char* const all_mimetypes[MIMETYPES_COUNT] = {
     "application/octet-stream",
 };
 
-static inline const char* get_mimetype(content_type ctype) {
+static inline const char* get_mimetype(content_mimetype ctype) {
   return ctype < 0 || ctype >= MIMETYPES_COUNT ? all_mimetypes[0]
                                                : all_mimetypes[ctype];
 }
 
-int write_body(http_response* r, const char* message, content_type ctype) {
+int write_body(http_response* r, const char* message, content_mimetype ctype) {
   char msg_len[16];  // 16 characters for the len
   size_t len = strlen(message);
 

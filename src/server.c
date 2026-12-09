@@ -23,8 +23,14 @@ __attribute__((unused)) static void log_req(http_request* r) {
   printf("version: %s\n", r->request_line->version);
 
   puts("\nheaders:");
-  for (int i = 0; i < r->headers->length; i++) {
-    header* h = r->headers->list[i];
+  for (int i = 0; i < r->headers->unknown->length; i++) {
+    header* h = r->headers->unknown->list[i];
+    printf("- %s: %s\n", h->key, h->value);
+  }
+
+  for (int i = 0; i < Unknown; i++) {
+    header* h = r->headers->known[i];
+    if (h == NULL) continue;
     printf("- %s: %s\n", h->key, h->value);
   }
 

@@ -139,17 +139,14 @@ static ssize_t steps(http_request* r, char* buf, size_t buf_len) {
     case BODY: {
       ssize_t b = 0;  // body len from header
 
-      for (int i = 0; i < r->headers->length; i++) {
-        header* h = r->headers->list[i];
-        if (strcmp(h->key, "Content-Length") != 0) continue;
-
+      header* h = get_header(r->headers->known, ContentType);
+      if (h != NULL) {
         char* error;
         b = strtol(h->value, &error, 10);
         if (error == h->value || *error != '\0') {
           printf("body length is invalid: %s - error: %s\n", h->value, error);
           b = 0;
         }
-        break;
       }
 
       // cannot get body length

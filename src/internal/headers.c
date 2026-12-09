@@ -1,6 +1,7 @@
 #include "headers.h"
 
 #include <stddef.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
@@ -12,6 +13,26 @@
 // a single space (SP) character, and the field value.
 
 #define HEADER_SEPARATOR ": "
+
+static const char* const ALL_HEADERS_NAMES[Unknown] = {
+    [ContentType] = "Content-Type",
+    [Connection] = "Connection",
+};
+
+static HeaderName give_header_semantic_value(char* k) {
+  if (k == NULL || k[0] == '\0') return Unknown;
+
+  switch (k[0]) {
+    case 'C':
+      if (strcmp(k, ALL_HEADERS_NAMES[ContentType]) == 0) return ContentType;
+      if (strcmp(k, ALL_HEADERS_NAMES[Connection]) == 0) return Connection;
+      break;
+
+    default:
+      return Unknown;
+  }
+  return Unknown;
+}
 
 static void free_header(header* h) {
   if (h == NULL) return;
@@ -35,14 +56,22 @@ header* parse_header(char* header_buf) {
   header* h = malloc(sizeof(header));
   h->key = key;
   h->value = value;
+  h->type = give_header_semantic_value(key);
 
   return h;
 }
 
 void free_headers(http_headers* headers) {
   if (headers == NULL) return;
-  for (int i = 0; i < headers->length; i++) free_header(headers->list[i]);
-  free(headers->list);
+
+  // free unknown
+  for (int i = 0; i < headers->unknown->length; i++)
+    free_header(headers->unknown->list[i]);
+  free(headers->unknown->list);
+  free(headers->unknown);
+
+  // free known
+  for (int i = 0; i < Unknown; i++) free_header(headers->known[i]);
   free(headers);
 }
 
@@ -50,36 +79,59 @@ http_headers* headers_new(int cap) {
   http_headers* h = malloc(sizeof(http_headers));
   if (h == NULL) return NULL;
 
-  h->length = 0;
-  h->capacity = cap < 0 ? 10 : cap;
-  h->list = calloc(h->capacity, sizeof(header*));
-
-  if (h->list == NULL) {
+  struct header_vla* unkn = malloc(sizeof(struct header_vla));
+  if (unkn == NULL) {
     free(h);
     return NULL;
   }
 
+  unkn->length = 0;
+  unkn->capacity = cap < 0 ? 10 : cap;
+  unkn->list = calloc(unkn->capacity, sizeof(header*));
+
+  if (unkn->list == NULL) {
+    free(h);
+    free(unkn);
+    return NULL;
+  }
+
+  h->unknown = unkn;
+
+  for (int i = 0; i < Unknown; i++) h->known[i] = NULL;
+
   return h;
 }
 
-int header_add_header(http_headers* h, header* new_h) {
-  if (h == NULL) return -1;
+static int assign_to_known_list(header** known, header* h) {
+  if (h->type < 0 && h->type >= Unknown) return -1;
+  if (known[h->type] != NULL) return -1;
 
-  int next_len = h->length + 1;
+  known[h->type] = h;
+  return 0;
+}
+
+int header_add_header(http_headers* _header, header* new_h) {
+  if (!_header || !new_h) return -1;
+
+  if (new_h->type != Unknown)
+    return assign_to_known_list(_header->known, new_h);
+
+  int next_len = _header->unknown->length + 1;
   if (next_len > MAXIMUM_HEADERS) return -1;
 
-  if (next_len > h->capacity) {
-    int c = h->capacity * 2;
-    h->capacity = c > MAXIMUM_HEADERS ? MAXIMUM_HEADERS : c;
+  if (next_len > _header->unknown->capacity) {
+    int c = _header->unknown->capacity * 2;
+    _header->unknown->capacity = c > MAXIMUM_HEADERS ? MAXIMUM_HEADERS : c;
 
-    header** l = realloc(h->list, sizeof(header*) * h->capacity);
+    header** l = realloc(_header->unknown->list,
+                         sizeof(header*) * _header->unknown->capacity);
     if (l == NULL) return -1;
 
-    h->list = l;
+    _header->unknown->list = l;
   }
 
-  h->list[h->length] = new_h;
-  h->length += 1;
+  _header->unknown->list[_header->unknown->length] = new_h;
+  _header->unknown->length += 1;
   return 0;
 }
 
@@ -102,6 +154,7 @@ int header_add(http_headers* h, const char* key, const char* val) {
 
   head->key = k;
   head->value = v;
+  head->type = give_header_semantic_value(k);
 
   if (header_add_header(h, head) < 0) {
     free(v);
@@ -110,4 +163,8 @@ int header_add(http_headers* h, const char* key, const char* val) {
     return -1;
   }
   return 0;
+}
+
+header* get_header(header* head[], HeaderName h) {
+  return !head ? NULL : head[(int)h];
 }

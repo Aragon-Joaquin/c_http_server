@@ -1,10 +1,11 @@
+- [ ] add a keepalive connection support @started()
+- [ ] when passing 2 headers, the unknown_headers** will have 2 of the same value @priority(medium)
 - [ ] make request via LAN
 - [ ] make more middlewares
     - [ ] Rate limiter
     - [ ] CORS
     - [ ] A better logging (ip, time, path & method)
 - [ ] add a void* to `middleware_ctx` for passing information via middlewares like golang
-- [ ] add a keepalive connection support
 - [ ] implement http 2.0
 - [ ] encrypt/compress data https://www.openssl.org/ (HTTPS)
 - [ ] add circular buffers

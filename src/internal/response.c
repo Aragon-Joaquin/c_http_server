@@ -65,8 +65,8 @@ void response_send(http_response* r, int fd) {
   add_buff(r, r_line, strlen(r_line));
 
   // NOTE: headers
-  for (int i = 0; i < r->headers->length; i++) {
-    header* h = r->headers->list[i];
+  for (int i = 0; i < r->headers->unknown->length; i++) {
+    header* h = r->headers->unknown->list[i];
     char buf_header[MAX_HEADER_LENGTH];
     if (snprintf(buf_header, RLINE_DEF_SIZE, "%s: %s\r\n", h->key, h->value) <
         0)
