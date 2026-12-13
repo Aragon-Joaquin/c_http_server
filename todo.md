@@ -1,3 +1,5 @@
+- [ ] make a real server with this
+- [ ] make a folder of headers which each has a .c file that contains their types (enum { plain_text, json, binary } content_type_values) and a getter + setter
 - [ ] add a keepalive connection support @started()
 - [ ] when passing 2 headers, the unknown_headers** will have 2 of the same value @priority(medium)
 - [ ] make request via LAN

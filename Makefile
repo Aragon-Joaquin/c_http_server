@@ -37,12 +37,12 @@ test:
 
 oha:
 	@echo "=== GET /health ==="
-	@oha -c $(LOAD_CONCURRENT) -n $(LOAD_REQUESTS) --disable-keepalive $(LOAD_URL)/health
+	# --disable-keepalive
+	@oha -c $(LOAD_CONCURRENT) -n $(LOAD_REQUESTS)  $(LOAD_URL)/health
 
 oha-post:
 	@echo "=== POST / ==="
-	@oha -c $(LOAD_CONCURRENT) -n $(LOAD_REQUESTS) --disable-keepalive -m POST -d "hello world" $(LOAD_URL)/
-
+	@oha -c $(LOAD_CONCURRENT) -n $(LOAD_REQUESTS) -m POST -d "hello world" $(LOAD_URL)/
 
 clean:
 	@rm -rf $(DIST_FOLDER)

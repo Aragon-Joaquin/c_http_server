@@ -1,9 +1,9 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <unistd.h>
 
 #include "controllers.h"
-#include "middlewares.h"
 #include "src/mux.h"
 #include "src/server.h"
 
@@ -11,7 +11,7 @@
 
 int main(void) {
   // init
-  creo_server* r = new_server(PORT);
+  creo_server* r = new_server(PORT, NULL);
   if (r == NULL) {
     printf("Couldn't initialze the server\n");
     return EXIT_FAILURE;
@@ -19,8 +19,8 @@ int main(void) {
 
   // TODO: register middlewares
   // it prints from / > /health > /health/status
-  middleware(r, "/", middleware_second);
-  middleware(r, "/health", middleware_first);
+  // middleware(r, "/", middleware_second);
+  // middleware(r, "/health", middleware_first);
 
   // TODO: register routes
   post(r, "/", post_root);

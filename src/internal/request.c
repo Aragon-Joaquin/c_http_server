@@ -139,7 +139,7 @@ static ssize_t steps(http_request* r, char* buf, size_t buf_len) {
     case BODY: {
       ssize_t b = 0;  // body len from header
 
-      header* h = get_header(r->headers->known, ContentType);
+      header* h = get_header(r->headers->known, CONTENT_LENGTH);
       if (h != NULL) {
         char* error;
         b = strtol(h->value, &error, 10);

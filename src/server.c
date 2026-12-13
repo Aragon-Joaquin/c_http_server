@@ -1,6 +1,9 @@
 #include "server.h"
 
+#include <assert.h>
 #include <netinet/in.h>
+#include <signal.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -11,10 +14,12 @@
 #include "internal/body.h"
 #include "internal/headers.h"
 #include "internal/http.h"
+#include "internal/pool.h"
 #include "internal/request.h"
 #include "internal/response.h"
 #include "internal/routes.h"
 #include "internal/socket.h"
+#include "internal/utils.h"
 
 __attribute__((unused)) static void log_req(http_request* r) {
   const char* m = get_http_method(r->request_line->method);
@@ -28,7 +33,7 @@ __attribute__((unused)) static void log_req(http_request* r) {
     printf("- %s: %s\n", h->key, h->value);
   }
 
-  for (int i = 0; i < Unknown; i++) {
+  for (int i = 0; i < UNKNOWN; i++) {
     header* h = r->headers->known[i];
     if (h == NULL) continue;
     printf("- %s: %s\n", h->key, h->value);
@@ -42,8 +47,14 @@ __attribute__((unused)) static void log_req(http_request* r) {
 #define DEF_PORT "8080"
 #define BACKLOG 16
 
-// TODO: listen to ctrl+c to close the s_fd;
-creo_server* new_server(const char* port) {
+static volatile sig_atomic_t keep_running = 1;
+
+void handle_sigint(int sig) {
+  (void)sig;
+  keep_running = 0;
+}
+
+creo_server* new_server(const char* port, creo_opts* opts) {
   if (port == NULL) {
     port = DEF_PORT;
     printf("PORT is null. Fallback to %s \n", DEF_PORT);
@@ -54,20 +65,35 @@ creo_server* new_server(const char* port) {
 
   creo_server* s = malloc(sizeof(creo_server));
   if (s == NULL) {
-    close(s_fd);
+    if (s_fd >= 0) close(s_fd);
     return NULL;
   }
 
   route_node* n = create_node("/", NULL);
   if (n == NULL) {
+    if (s_fd >= 0) close(s_fd);
     free(s);
-    close(s_fd);
     return NULL;
+  }
+
+  creo_opts default_opts = {.listen_signals = OPT_TRUE};
+  s->opts = &default_opts;
+
+  if (opts) {
+#define OPT_OR(field) \
+  if (opts->field) s->opts->field = opts->field
+
+    OPT_OR(listen_signals);
+#undef OPT_OR
   }
 
   s->_port = port;
   s->_fd = s_fd;
   s->root = n;
+  s->connections = new_conn_pool();
+
+  assert(s->connections != NULL &&
+         "Not enough ram to allocate the connecitons");
 
   return s;
 }
@@ -82,14 +108,27 @@ inline static void empty_route(__attribute__((unused)) http_request* _,
 }
 
 int listen_server(creo_server* s) {
-  printf("Listening server to port %s \n\n", s->_port);
+  // register signal
+  if (signal(SIGINT, handle_sigint) == SIG_ERR) {
+    perror("Unable to catch SIGINT");
+    return -1;
+  }
 
-  while (1) {
+  printf("Listening server to port %s \n\n", s->_port);
+  puts("Ctrl+C to stop the server");
+
+  while (keep_running) {
     int c_sckt = accept(s->_fd, NULL, NULL);
+
+    Connection* c = client_add(s->connections, c_sckt);
+    if (c == NULL) {
+      if (c_sckt >= 0) close(c_sckt);
+      continue;
+    }
 
     http_request* req = read_request(c_sckt);
     if (req == NULL) {
-      close(c_sckt);
+      if (c_sckt >= 0) close(c_sckt);
       continue;
     }
 
@@ -99,8 +138,8 @@ int listen_server(creo_server* s) {
 
     http_response* res = response_new();
     if (res == NULL) {
+      if (c_sckt >= 0) close(c_sckt);
       free_request(req);
-      close(c_sckt);
       continue;
     }
 
@@ -123,9 +162,15 @@ int listen_server(creo_server* s) {
 
   clean:
     response_send(res, c_sckt);
+
+    header* h = get_header(res->headers->known, CONNECTION);
+    if (!h || strncmp(h->value, KEEP_ALIVE_STR, KEEP_ALIVE_LEN) != 0)
+      client_remove(s->connections, c_sckt);
+    else
+      c->keep_alive = TRUE;
+
     free_request(req);
     free_response(res);
-    close(c_sckt);
 
 #if DEV_MODE
     // execute once
@@ -142,7 +187,8 @@ int listen_server(creo_server* s) {
 void free_server(creo_server* s) {
   if (s == NULL) return;
   // free(s->_port);
-  close(s->_fd);
+  if (s->_fd >= 0) close(s->_fd);
   free_node(s->root);
+  free_connections(s->connections);
   free(s);
 }

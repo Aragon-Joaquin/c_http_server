@@ -1,7 +1,6 @@
 #include "headers.h"
 
 #include <stddef.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
@@ -14,24 +13,27 @@
 
 #define HEADER_SEPARATOR ": "
 
-static const char* const ALL_HEADERS_NAMES[Unknown] = {
-    [ContentType] = "Content-Type",
-    [Connection] = "Connection",
+static const char* const ALL_HEADERS_NAMES[UNKNOWN] = {
+    [CONTENT_TYPE] = "Content-Type",
+    [CONTENT_LENGTH] = "Content-Length",
+    [CONNECTION] = "Connection",
 };
 
 static HeaderName give_header_semantic_value(char* k) {
-  if (k == NULL || k[0] == '\0') return Unknown;
+  if (k == NULL || k[0] == '\0') return UNKNOWN;
 
   switch (k[0]) {
     case 'C':
-      if (strcmp(k, ALL_HEADERS_NAMES[ContentType]) == 0) return ContentType;
-      if (strcmp(k, ALL_HEADERS_NAMES[Connection]) == 0) return Connection;
+      if (strcmp(k, ALL_HEADERS_NAMES[CONTENT_TYPE]) == 0) return CONTENT_TYPE;
+      if (strcmp(k, ALL_HEADERS_NAMES[CONTENT_LENGTH]) == 0)
+        return CONTENT_LENGTH;
+      if (strcmp(k, ALL_HEADERS_NAMES[CONNECTION]) == 0) return CONNECTION;
       break;
 
     default:
-      return Unknown;
+      return UNKNOWN;
   }
-  return Unknown;
+  return UNKNOWN;
 }
 
 static void free_header(header* h) {
@@ -71,7 +73,7 @@ void free_headers(http_headers* headers) {
   free(headers->unknown);
 
   // free known
-  for (int i = 0; i < Unknown; i++) free_header(headers->known[i]);
+  for (int i = 0; i < UNKNOWN; i++) free_header(headers->known[i]);
   free(headers);
 }
 
@@ -97,13 +99,13 @@ http_headers* headers_new(int cap) {
 
   h->unknown = unkn;
 
-  for (int i = 0; i < Unknown; i++) h->known[i] = NULL;
+  for (int i = 0; i < UNKNOWN; i++) h->known[i] = NULL;
 
   return h;
 }
 
 static int assign_to_known_list(header** known, header* h) {
-  if (h->type < 0 && h->type >= Unknown) return -1;
+  if (h->type < 0 && h->type >= UNKNOWN) return -1;
   if (known[h->type] != NULL) return -1;
 
   known[h->type] = h;
@@ -113,7 +115,7 @@ static int assign_to_known_list(header** known, header* h) {
 int header_add_header(http_headers* _header, header* new_h) {
   if (!_header || !new_h) return -1;
 
-  if (new_h->type != Unknown)
+  if (new_h->type != UNKNOWN)
     return assign_to_known_list(_header->known, new_h);
 
   int next_len = _header->unknown->length + 1;

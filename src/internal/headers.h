@@ -10,9 +10,10 @@
 #define MAXIMUM_HEADERS 100
 
 typedef enum {
-  ContentType,
-  Connection,
-  Unknown,  // this needs to be the last field. ALWAYS
+  CONTENT_TYPE,
+  CONTENT_LENGTH,
+  CONNECTION,
+  UNKNOWN,  // this needs to be the last field. ALWAYS
 
 } HeaderName;
 
@@ -29,7 +30,7 @@ struct header_vla {
 };
 
 typedef struct {
-  header* known[Unknown];
+  header* known[UNKNOWN];
   struct header_vla* unknown;
 } http_headers;
 
