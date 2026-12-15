@@ -3,10 +3,12 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "internal/headers.h"
 #include "internal/middleware.h"
+#include "internal/request.h"
 #include "internal/response.h"
 
 const char* const all_mimetypes[MIMETYPES_COUNT] = {
@@ -49,7 +51,30 @@ static void rate_limiter(Request* req, ResponseWriter* res, Next n,
   n(ctx);
 }
 
-MiddlewareFunc CreoRateLimiter(int seconds) {
+MiddlewareFunc rate_limiter_middleware(int seconds) {
   (void)seconds;
   return rate_limiter;
 }
+
+void logging_middleware(Request* req, ResponseWriter* res, Next n,
+                        CreoContext* ctx) {
+  (void)res;
+  time_t tm = time(NULL);
+  char* now;
+
+  now = strtok(ctime(&tm), "\n");
+
+  printf("[%s@%s] %s %s\n", req->client.ip, now, req->request_line->method,
+         req->request_line->path);
+  n(ctx);
+}
+
+// void cors_middleware(Request* req, ResponseWriter* res, Next n,
+//                      CreoContext* ctx) {
+//   sprintf(res->headers[res->header_count++], "Access-Control-Allow-Origin:
+//   *"); sprintf(res->headers[res->header_count++],
+//           "Access-Control-Allow-Methods: GET, POST, PUT, DELETE");
+//   sprintf(res->headers[res->header_count++],
+//           "Access-Control-Allow-Headers: Content-Type, Authorization");
+//   n(ctx);
+// }

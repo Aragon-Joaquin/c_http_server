@@ -13,14 +13,16 @@
 typedef enum { REQUEST_LINE, HEADERS, BODY, FINISH } state_machine;
 
 typedef struct {
-  http_methods method;
+  char* method;
   char* path;
   char* protocol;
   char* version;
+  http_methods _mcode;
 } request_line;
 
 typedef struct {
   int fd;
+  char ip[INET6_ADDRSTRLEN];
   struct sockaddr_in addr;
   time_t connect_time;
 } Client;

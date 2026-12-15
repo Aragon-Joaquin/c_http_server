@@ -24,8 +24,7 @@
 #include "internal/utils.h"
 
 __attribute__((unused)) static void log_req(Request* r) {
-  const char* m = get_http_method(r->request_line->method);
-  printf("method: %s\n", m);
+  printf("method: %s\n", r->request_line->method);
   printf("path: %s\n", r->request_line->path);
   printf("version: %s\n", r->request_line->version);
 
@@ -160,7 +159,7 @@ int listen_server(CreoServer* s) {
       goto clean;
     }
 
-    CreoFunc func = n->funcs[req->request_line->method];
+    CreoFunc func = n->funcs[req->request_line->_mcode];
     if (func == NULL) {
       empty_route(req, res);
       goto clean;

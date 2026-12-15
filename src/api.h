@@ -29,5 +29,7 @@ typedef enum {
 extern const char* const all_mimetypes[MIMETYPES_COUNT];
 
 int write_body(ResponseWriter* r, const char* message, ContentMimetype ctype);
+void logging_middleware(Request* req, ResponseWriter* res, Next n,
+                        CreoContext* ctx);
 
 #endif  // !_API_H

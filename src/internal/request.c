@@ -38,9 +38,14 @@ static request_line* parse_request_line(char* buf) {
   // NOTE: get method
   char* method_str = string_split(&cursor, " ", MAX_METHOD_LEN);
   http_methods method = get_method_by_string(method_str);
+  if (method < 0) {
+    free(method_str);
+    goto cleanup;
+  }
+
+  r_line->_mcode = method;
+  r_line->method = strdup(method_str);
   free(method_str);
-  if (method < 0) goto cleanup;
-  r_line->method = method;
 
   // NOTE: get path
   char* path = string_split(&cursor, " ", MAX_PATH_LEN);
@@ -247,20 +252,25 @@ int request_add_client_fields(Request* r, int fd,
   // if its ipv6 just reject.
   if (r == NULL || addr.ss_family != AF_INET) return -1;
 
-  char client_ip[INET6_ADDRSTRLEN];
-
   struct sockaddr_in* s = (struct sockaddr_in*)&addr;
-  inet_ntop(AF_INET, &s->sin_addr, client_ip, sizeof(client_ip));
 
-  r->client = (Client){.fd = fd,  //
-                       .connect_time = time(NULL),
-                       .addr = *s};
+  r->client = (Client){
+      .fd = fd,  //
+      .connect_time = time(NULL),
+      .addr = *s,
+  };
+
+  if (inet_ntop(AF_INET, &s->sin_addr, r->client.ip, sizeof(r->client.ip)) ==
+      NULL) {
+    return -1;
+  }
 
   return 0;
 }
 
 void free_request(Request* r) {
   if (r->request_line != NULL) {
+    free(r->request_line->method);
     free(r->request_line->protocol);
     free(r->request_line->path);
     free(r->request_line->version);

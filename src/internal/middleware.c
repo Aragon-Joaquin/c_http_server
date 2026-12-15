@@ -2,6 +2,7 @@
 #include "middleware.h"
 
 #include <stdlib.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "utils.h"
@@ -48,4 +49,31 @@ int append_middleware(Middleware* m, MiddlewareFunc f) {
   m->middlewares[m->_len] = f;
   m->_len += 1;
   return 0;
+}
+
+int context_add(CreoContext* c, void* d) {
+  if (c == NULL || d == NULL) return -1;
+
+  if (c->_data_len >= MAX_DATA_CONTEXT) return -1;
+
+  for (int i = 0; i < MAX_DATA_CONTEXT; i++) {
+    void* da = c->_data[i];
+    if (da != NULL) continue;
+    c->_data[i] = d;
+    c->_data_len++;
+    return i;
+  }
+  return -1;
+}
+
+void context_delete(CreoContext* c, int id) {
+  if (c == NULL || id < 0) return;
+
+  c->_data[id] = NULL;
+  c->_data_len--;
+}
+
+inline void* context_get(CreoContext* c, int id) {
+  if (id >= MAX_DATA_CONTEXT || id < 0) return NULL;
+  return c->_data[id];
 }

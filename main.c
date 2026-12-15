@@ -4,7 +4,7 @@
 #include <unistd.h>
 
 #include "controllers.h"
-#include "middlewares.h"
+#include "src/api.h"
 #include "src/mux.h"
 #include "src/server.h"
 
@@ -20,8 +20,9 @@ int main(void) {
 
   // TODO: register middlewares
   // it prints from / > /health > /health/status
-  middleware(r, "/", middleware_second);
-  middleware(r, "/health", middleware_first);
+  // middleware(r, "/", middleware_second);
+  // middleware(r, "/health", middleware_first);
+  middleware(r, "/", logging_middleware);
 
   // TODO: register routes
   post(r, "/", post_root);
