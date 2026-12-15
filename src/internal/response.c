@@ -14,7 +14,7 @@
 
 #define DEFAULT_BUF_CAPACITY 1000
 
-static void add_buff(http_response* r, char* append, size_t size) {
+static void add_buff(ResponseWriter* r, char* append, size_t size) {
   if (r == NULL || append == NULL) return;
 
   if ((size + r->_length) > r->_cap) {
@@ -29,8 +29,8 @@ static void add_buff(http_response* r, char* append, size_t size) {
   r->_length += size;
 }
 
-http_response* response_new(void) {
-  http_response* res = malloc(sizeof(http_response));
+ResponseWriter* response_new(void) {
+  ResponseWriter* res = malloc(sizeof(ResponseWriter));
   if (res == NULL) return NULL;
 
   res->code = OK;
@@ -53,7 +53,7 @@ http_response* response_new(void) {
 //     "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: "
 //     "13\r\n\r\nHello, World!";
 
-void response_send(http_response* r, int fd) {
+void response_send(ResponseWriter* r, int fd) {
   // NOTE: Response line
 #define RLINE_DEF_SIZE 200
   char r_line[RLINE_DEF_SIZE];
@@ -83,7 +83,7 @@ void response_send(http_response* r, int fd) {
   send(fd, r->_buf, r->_length, 0);
 }
 
-void free_response(http_response* res) {
+void free_response(ResponseWriter* res) {
   if (res == NULL) return;
 
   free_headers(res->headers);

@@ -2,6 +2,8 @@
 #define _ROUTES_H
 
 #include "middleware.h"
+#include "request.h"
+#include "response.h"
 #include "types.h"
 
 // we treat :id as different routes.
@@ -12,7 +14,7 @@ typedef struct Node {
   struct Node* parent;
   const char* route;
   Middleware* mid;
-  http_func* funcs;  // Node[GET] -> get(), non routes = Node[PUT] -> NULL
+  CreoFunc* funcs;  // Node[GET] -> get(), non routes = Node[PUT] -> NULL
   struct route_children* _children;
 } route_node;
 
@@ -27,6 +29,6 @@ void free_node(route_node* n);
 int add_children(struct route_children* r, route_node* node);
 route_node* match_node(route_node* r, const char* pattern);
 route_node* search_node(route_node* r, const char* path);
-int execute_middlewares(route_node* n, http_request* req, http_response* res);
+int execute_middlewares(route_node* n, Request* req, ResponseWriter* res);
 
 #endif

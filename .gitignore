@@ -1,2 +1,4 @@
 build/
 valgrind-out.txt
+profile_report.txt
+*.out

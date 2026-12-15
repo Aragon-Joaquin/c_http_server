@@ -9,8 +9,10 @@
 #include <string.h>
 #include <sys/poll.h>
 #include <sys/socket.h>
+#include <time.h>
 #include <unistd.h>
 
+#include "api.h"
 #include "internal/body.h"
 #include "internal/headers.h"
 #include "internal/http.h"
@@ -21,7 +23,7 @@
 #include "internal/socket.h"
 #include "internal/utils.h"
 
-__attribute__((unused)) static void log_req(http_request* r) {
+__attribute__((unused)) static void log_req(Request* r) {
   const char* m = get_http_method(r->request_line->method);
   printf("method: %s\n", m);
   printf("path: %s\n", r->request_line->path);
@@ -54,7 +56,7 @@ void handle_sigint(int sig) {
   keep_running = 0;
 }
 
-creo_server* new_server(const char* port, creo_opts* opts) {
+CreoServer* new_server(const char* port, creo_opts* opts) {
   if (port == NULL) {
     port = DEF_PORT;
     printf("PORT is null. Fallback to %s \n", DEF_PORT);
@@ -63,7 +65,7 @@ creo_server* new_server(const char* port, creo_opts* opts) {
   int s_fd = create_socket_modern(port, BACKLOG);
   if (s_fd < 0) return NULL;
 
-  creo_server* s = malloc(sizeof(creo_server));
+  CreoServer* s = malloc(sizeof(CreoServer));
   if (s == NULL) {
     if (s_fd >= 0) close(s_fd);
     return NULL;
@@ -98,8 +100,8 @@ creo_server* new_server(const char* port, creo_opts* opts) {
   return s;
 }
 
-inline static void empty_route(__attribute__((unused)) http_request* _,
-                               http_response* res) {
+inline static void empty_route(__attribute__((unused)) Request* _,
+                               ResponseWriter* res) {
   char* message = "Route not found";
   res->code = NOT_FOUND;
   body_concat(res->body, message, strlen(message));
@@ -107,7 +109,7 @@ inline static void empty_route(__attribute__((unused)) http_request* _,
   header_add(res->headers, "Content-Type", "text/plain");
 }
 
-int listen_server(creo_server* s) {
+int listen_server(CreoServer* s) {
   // register signal
   if (signal(SIGINT, handle_sigint) == SIG_ERR) {
     perror("Unable to catch SIGINT");
@@ -118,7 +120,10 @@ int listen_server(creo_server* s) {
   puts("Ctrl+C to stop the server");
 
   while (keep_running) {
-    int c_sckt = accept(s->_fd, NULL, NULL);
+    struct sockaddr_storage client_addr;
+    socklen_t addr_len = sizeof(client_addr);
+
+    int c_sckt = accept(s->_fd, (struct sockaddr*)&client_addr, &addr_len);
 
     Connection* c = client_add(s->connections, c_sckt);
     if (c == NULL) {
@@ -126,9 +131,15 @@ int listen_server(creo_server* s) {
       continue;
     }
 
-    http_request* req = read_request(c_sckt);
+    Request* req = read_request(c_sckt);
     if (req == NULL) {
       if (c_sckt >= 0) close(c_sckt);
+      continue;
+    }
+
+    if (request_add_client_fields(req, c_sckt, client_addr) != 0) {
+      if (c_sckt >= 0) close(c_sckt);
+      free_request(req);
       continue;
     }
 
@@ -136,7 +147,7 @@ int listen_server(creo_server* s) {
     log_req(req);
 #endif
 
-    http_response* res = response_new();
+    ResponseWriter* res = response_new();
     if (res == NULL) {
       if (c_sckt >= 0) close(c_sckt);
       free_request(req);
@@ -149,7 +160,7 @@ int listen_server(creo_server* s) {
       goto clean;
     }
 
-    http_func func = n->funcs[req->request_line->method];
+    CreoFunc func = n->funcs[req->request_line->method];
     if (func == NULL) {
       empty_route(req, res);
       goto clean;
@@ -182,9 +193,9 @@ int listen_server(creo_server* s) {
 }
 
 // NOTE: ROUTING
-// void get(creo_server* s, const char* pattern, http_func func) {}
+// void get(CreoServer* s, const char* pattern, http_func func) {}
 
-void free_server(creo_server* s) {
+void free_server(CreoServer* s) {
   if (s == NULL) return;
   // free(s->_port);
   if (s->_fd >= 0) close(s->_fd);

@@ -1,13 +1,13 @@
 - [ ] make a real server with this
+- [ ] timeout keepalive connections from more than 60 minutes (add a option to make it less or never)
 - [ ] make a folder of headers which each has a .c file that contains their types (enum { plain_text, json, binary } content_type_values) and a getter + setter
-- [ ] add a keepalive connection support @started()
 - [ ] when passing 2 headers, the unknown_headers** will have 2 of the same value @priority(medium)
 - [ ] make request via LAN
 - [ ] make more middlewares
     - [ ] Rate limiter
     - [ ] CORS
     - [ ] A better logging (ip, time, path & method)
-- [ ] add a void* to `middleware_ctx` for passing information via middlewares like golang
+- [ ] add a void* to `CreoContext` for passing information via middlewares like golang
 - [ ] implement http 2.0
 - [ ] encrypt/compress data https://www.openssl.org/ (HTTPS)
 - [ ] add circular buffers
@@ -31,6 +31,7 @@ fds[0].events = POLLIN;
 
 ## Archive
 
+- [x] add a keepalive connection support
 - [x] benchmark with oha/vegeta and improvements
 - [x] make middlewares styled as golang (from "/" > "/health" > "/health/status") 
 - [x] add a next() function argument for the middlewares

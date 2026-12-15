@@ -6,6 +6,7 @@
 #include <unistd.h>
 
 #include "internal/headers.h"
+#include "internal/middleware.h"
 #include "internal/response.h"
 
 const char* const all_mimetypes[MIMETYPES_COUNT] = {
@@ -16,12 +17,12 @@ const char* const all_mimetypes[MIMETYPES_COUNT] = {
     "application/octet-stream",
 };
 
-static inline const char* get_mimetype(content_mimetype ctype) {
+static inline const char* get_mimetype(ContentMimetype ctype) {
   return ctype < 0 || ctype >= MIMETYPES_COUNT ? all_mimetypes[0]
                                                : all_mimetypes[ctype];
 }
 
-int write_body(http_response* r, const char* message, content_mimetype ctype) {
+int write_body(ResponseWriter* r, const char* message, ContentMimetype ctype) {
   char msg_len[16];  // 16 characters for the len
   size_t len = strlen(message);
 
@@ -39,4 +40,16 @@ int write_body(http_response* r, const char* message, content_mimetype ctype) {
   header_add(r->headers, "Content-Type", get_mimetype(ctype));
 
   return 0;
+}
+
+static void rate_limiter(Request* req, ResponseWriter* res, Next n,
+                         CreoContext* ctx) {
+  (void)req;
+  (void)res;
+  n(ctx);
+}
+
+MiddlewareFunc CreoRateLimiter(int seconds) {
+  (void)seconds;
+  return rate_limiter;
 }

@@ -8,6 +8,9 @@
 
 #include "http.h"
 #include "middleware.h"
+#include "request.h"
+#include "response.h"
+#include "types.h"
 
 #define DEF_CHILDREN_SIZE 5
 
@@ -77,7 +80,7 @@ route_node* create_node(const char* route, route_node* parent) {
     return NULL;
   }
 
-  http_func* fun = calloc(HTTP_METHOD_COUNT, sizeof(http_func));
+  CreoFunc* fun = calloc(HTTP_METHOD_COUNT, sizeof(CreoFunc));
   if (fun == NULL) {
     free(r);
     free_middleware(m);
@@ -171,7 +174,7 @@ route_node* match_node(route_node* r, const char* pattern) {
 }
 
 // NOTE: middlewares
-static void next(middleware_ctx* ctx) {
+static void next(CreoContext* ctx) {
   if (ctx == NULL) {
     ctx->success = -1;
     return;
@@ -180,12 +183,12 @@ static void next(middleware_ctx* ctx) {
   ctx->current_index++;
   if (ctx->current_index >= ctx->total_count) return;
 
-  middleware_func c = ctx->chain[ctx->current_index];
+  MiddlewareFunc c = ctx->chain[ctx->current_index];
   if (c == NULL) return;
   c(ctx->req, ctx->res, next, ctx);
 }
 
-int execute_middlewares(route_node* n, http_request* req, http_response* res) {
+int execute_middlewares(route_node* n, Request* req, ResponseWriter* res) {
   if (n == NULL || req == NULL || res == NULL) return -1;
 
   Middleware* chain = new_middleware();
@@ -196,7 +199,7 @@ int execute_middlewares(route_node* n, http_request* req, http_response* res) {
 
     Middleware* m = cnode->mid;
     for (int i = m->_len - 1; i >= 0; i--) {
-      middleware_func mw = m->middlewares[i];
+      MiddlewareFunc mw = m->middlewares[i];
       if (!mw) continue;
       if (append_middleware(chain, mw) < 0) {
         free_middleware(chain);
@@ -205,12 +208,12 @@ int execute_middlewares(route_node* n, http_request* req, http_response* res) {
     }
   }
 
-  middleware_ctx ctx = {.chain = chain->middlewares,
-                        .current_index = -1,
-                        .total_count = chain->_len,
-                        .req = req,
-                        .res = res,
-                        .success = 0};
+  CreoContext ctx = {.chain = chain->middlewares,
+                     .current_index = -1,
+                     .total_count = chain->_len,
+                     .req = req,
+                     .res = res,
+                     .success = 0};
 
   next(&ctx);
 

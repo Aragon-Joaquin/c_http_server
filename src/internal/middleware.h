@@ -5,31 +5,31 @@
 #include "response.h"
 #include "utils.h"
 
-typedef struct middleware_ctx middleware_ctx;
+typedef struct CreoContext CreoContext;
 
-typedef void (*next_func)(middleware_ctx*);
+typedef void (*Next)(CreoContext*);
 
-typedef int (*middleware_func)(http_request* req, http_response* res,
-                               next_func next, middleware_ctx* ctx);
+typedef void (*MiddlewareFunc)(Request* req, ResponseWriter* res, Next next,
+                               CreoContext* ctx);
 
-struct middleware_ctx {
-  middleware_func* chain;
+struct CreoContext {
+  MiddlewareFunc* chain;
   int current_index;
   int total_count;
   int success;
-  http_request* req;
-  http_response* res;
+  Request* req;
+  ResponseWriter* res;
 };
 
 typedef struct {
   int _len;
   int _cap;
-  middleware_func* middlewares;
+  MiddlewareFunc* middlewares;
   Bool inherit;
 } Middleware;
 
 Middleware* new_middleware(void);
 void free_middleware(Middleware* m);
-int append_middleware(Middleware* m, middleware_func f);
+int append_middleware(Middleware* m, MiddlewareFunc f);
 
 #endif

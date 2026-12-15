@@ -2,7 +2,7 @@
 
 a nice and cool looking http server in c
 
-- really cool looking resources:
+
   - [beej's the goat](https://beej.us/guide/bgnet/html/)
   - [rfc1945](https://www.rfc-editor.org/info/rfc1945/)
   - [7etsuo/http-server](https://github.com/7etsuo/http-server)
@@ -35,7 +35,10 @@ make oha # in another terminal
 
 
 #### External libraries used:
-Everything's vendored (src/vendor), you don't necessarily need to download anything from the internet.
 
-- [JSMN](https://github.com/zserge/jsmn)
+- Not vendored (install via your package manager or build them):
+    - [openssl](https://github.com/openssl/openssl): Encrypt and decrypt data
+
+- Vendored (no need to do anything):
+    - None yet
 

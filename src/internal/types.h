@@ -4,6 +4,6 @@
 #include "request.h"
 #include "response.h"
 
-typedef void (*http_func)(http_request* req, http_response* res);
+typedef void (*CreoFunc)(Request* req, ResponseWriter* res);
 
 #endif

@@ -7,12 +7,14 @@
 #include "internal/types.h"
 
 // NOTE: for the lsp to autocomplete in api.h instead of internal
-typedef http_request Request;
-typedef http_response ResponseWriter;
+typedef ResponseWriter ResponseWriter;
+typedef Request Request;
 
-typedef http_func CreoFunc;
-typedef next_func Next;
-typedef middleware_ctx CreoContext;
+typedef CreoFunc CreoFunc;
+typedef MiddlewareFunc MiddlewareFunc;
+
+typedef Next Next;
+typedef CreoContext CreoContext;
 
 typedef enum {
   TEXT_PLAIN = 0,
@@ -20,12 +22,12 @@ typedef enum {
   APPLICATION_JSON,
   IMAGE_PNG,
   OCTET_STREAM,
-} content_mimetype;
+} ContentMimetype;
 
 #define MIMETYPES_COUNT 5
 
 extern const char* const all_mimetypes[MIMETYPES_COUNT];
 
-int write_body(http_response* r, const char* message, content_mimetype ctype);
+int write_body(ResponseWriter* r, const char* message, ContentMimetype ctype);
 
 #endif  // !_API_H

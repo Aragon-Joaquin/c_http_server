@@ -17,10 +17,10 @@ typedef struct {
   size_t _cap;
   size_t _length;
   char* _buf;
-} http_response;
+} ResponseWriter;
 
-http_response* response_new(void);
-void response_send(http_response* r, int fd);
-void free_response(http_response* r);
+ResponseWriter* response_new(void);
+void response_send(ResponseWriter* r, int fd);
+void free_response(ResponseWriter* r);
 
 #endif  // !_RESPONSE_H

@@ -20,10 +20,10 @@ typedef struct {
   route_node* root;
   conn_pool* connections;
   creo_opts* opts;
-} creo_server;
+} CreoServer;
 
-creo_server* new_server(const char* port, creo_opts* opts);
-int listen_server(creo_server* s);
-void free_server(creo_server* s);
+CreoServer* new_server(const char* port, creo_opts* opts);
+int listen_server(CreoServer* s);
+void free_server(CreoServer* s);
 
 #endif

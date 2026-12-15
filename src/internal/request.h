@@ -1,6 +1,7 @@
 #ifndef _REQUEST_H
 #define _REQUEST_H
 
+#include <arpa/inet.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <sys/types.h>
@@ -16,19 +17,27 @@ typedef struct {
   char* path;
   char* protocol;
   char* version;
-} http_request_line;
+} request_line;
 
 typedef struct {
-  http_request_line* request_line;
+  int fd;
+  struct sockaddr_in addr;
+  time_t connect_time;
+} Client;
+
+typedef struct {
+  Client client;
+  request_line* request_line;
   http_headers* headers;
   http_body* body;
 
   // WARN: private
   state_machine _state;
 
-} http_request;
+} Request;
 
-http_request* read_request(int c_sckt);
-void free_request(http_request* r);
+Request* read_request(int c_sckt);
+void free_request(Request* r);
+int request_add_client_fields(Request* r, int fd, struct sockaddr_storage addr);
 
 #endif  // !_REQUEST_HTTP_H

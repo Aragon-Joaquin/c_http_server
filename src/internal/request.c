@@ -10,6 +10,7 @@
 #include <sys/cdefs.h>
 #include <sys/socket.h>
 #include <sys/types.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "body.h"
@@ -22,14 +23,14 @@
 #define ERROR_ABORT (-2)
 
 // TODO: make cleanup of this
-static http_request_line* parse_request_line(char* buf) {
+static request_line* parse_request_line(char* buf) {
   if (buf == NULL) return NULL;
 
 #define MAX_METHOD_LEN 10
 #define MAX_VERSION_LEN 4
 #define MAX_PATH_LEN 100
 
-  http_request_line* r_line = malloc(sizeof(http_request_line));
+  request_line* r_line = malloc(sizeof(request_line));
   if (r_line == NULL) return NULL;
 
   char* cursor = buf;
@@ -66,7 +67,7 @@ cleanup:
   return NULL;
 }
 
-static ssize_t steps(http_request* r, char* buf, size_t buf_len) {
+static ssize_t steps(Request* r, char* buf, size_t buf_len) {
   size_t index = 0;
 
   // NOTE: not using "break"s is intended :P
@@ -90,7 +91,7 @@ static ssize_t steps(http_request* r, char* buf, size_t buf_len) {
       req_line[index] = '\0';
 
       // get method
-      http_request_line* rline = parse_request_line(req_line);
+      request_line* rline = parse_request_line(req_line);
       free(req_line);
       if (rline == NULL) return ERROR_ABORT;
 
@@ -172,12 +173,12 @@ static ssize_t steps(http_request* r, char* buf, size_t buf_len) {
 }
 
 // NOTE: public
-http_request* read_request(int c_sckt) {
+Request* read_request(int c_sckt) {
   // struct timeval timeout;
   // timeout.tv_sec = 0;
   // timeout.tv_usec = 100;
 
-  http_request* r = malloc(sizeof(http_request));
+  Request* r = malloc(sizeof(Request));
   if (r == NULL) return NULL;
 
   r->_state = REQUEST_LINE;
@@ -241,7 +242,24 @@ http_request* read_request(int c_sckt) {
   return r;
 }
 
-void free_request(http_request* r) {
+int request_add_client_fields(Request* r, int fd,
+                              struct sockaddr_storage addr) {
+  // if its ipv6 just reject.
+  if (r == NULL || addr.ss_family != AF_INET) return -1;
+
+  char client_ip[INET6_ADDRSTRLEN];
+
+  struct sockaddr_in* s = (struct sockaddr_in*)&addr;
+  inet_ntop(AF_INET, &s->sin_addr, client_ip, sizeof(client_ip));
+
+  r->client = (Client){.fd = fd,  //
+                       .connect_time = time(NULL),
+                       .addr = *s};
+
+  return 0;
+}
+
+void free_request(Request* r) {
   if (r->request_line != NULL) {
     free(r->request_line->protocol);
     free(r->request_line->path);
